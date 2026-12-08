@@ -188,6 +188,28 @@
     padding: 6rem 0 4rem 4rem;
   }
 }
+/* The name in beads covers the top; its words sit along the bottom. The plain name shows until the beads do. */
+.name {
+  position: absolute;
+  inset: 22% 1.25rem auto;
+  font-size: 13vw;
+  text-align: center;
+  transition: opacity 0.4s !important;
+}
+html[data-beads] .scene-name .name {
+  opacity: 0 !important;
+}
+@media (min-width: 1024px) {
+  .scene-name .scene-text {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 4rem;
+    align-content: end;
+    align-items: start;
+    width: 100%;
+    padding: 6rem 4rem 5rem;
+  }
+}
 html[data-nogl] [data-scene] {
   background: color-mix(in oklab, var(--field) 28%, var(--color-night));
 }

@@ -81,13 +81,10 @@ export default function Home() {
         <Tools tools={tools} />
       </section>
 
-      <section id="contact" {...sceneProps(endScene)} data-wave="" className="scene">
+      <section id="contact" {...sceneProps(endScene)} className="scene scene-name">
         <div className="scene-text">
           <h2 className="display text-[clamp(2.6rem,6.1vw,6.4rem)]">Get in touch</h2>
-          <p className="mt-5 max-w-[34ch] text-lg leading-snug sm:text-xl">
-            You can email me, or find me on LinkedIn and GitHub.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-3 lg:mt-0">
             <a href={`mailto:${site.links.email}`} className="btn btn-solid">Email me</a>
             <a href={site.links.linkedin!} className="btn btn-line" target="_blank" rel="noopener noreferrer">LinkedIn</a>
             <a href={site.links.github!} className="btn btn-line" target="_blank" rel="noopener noreferrer">GitHub</a>

@@ -16,7 +16,7 @@ export const site = {
   displayName: "V",
   title: "Vansh Dave, AI engineer in Mumbai",
   description:
-    "Vansh Dave is an AI engineering student in Mumbai who builds apps for everything from canteen queues to Formula 1.",
+    "Vansh Dave is an AI engineer and full-stack developer in Mumbai. See the apps, models and tools Vansh has built, and try most of them in your browser.",
   /** Canonical URL. Set NEXT_PUBLIC_SITE_URL when deploying to a custom domain. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? productionUrl ?? "http://localhost:3000",
   roles: ["AI Engineer", "Product Builder", "Full-Stack Developer"],

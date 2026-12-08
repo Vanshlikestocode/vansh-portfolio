@@ -235,6 +235,148 @@ function dust(n: number) {
   });
 }
 
+/** The name, each line stretched to the full width. */
+function drawName(stacked: boolean) {
+  const [lines, tall] = stacked ? [["VANSH", "DAVE"], 0.4] : [["VANSH DAVE"], 0.22];
+  const W = 1200;
+  const H = Math.round(W * tall);
+  const gap = Math.round(H * 0.14);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = lines.length * (H + gap) - gap;
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  lines.forEach((line, i) => {
+    g.letterSpacing = "18px";
+    g.font = `800 400px ${getComputedStyle(document.body).fontFamily}`;
+    g.fontStretch = "normal";
+    const m = g.measureText(line);
+    const wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const high = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    g.setTransform(W / wide, 0, 0, H / high, 0, i * (H + gap));
+    g.fillText(line, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+  });
+  return { W, H: canvas.height, px: g.getImageData(0, 0, W, canvas.height).data };
+}
+
+/** Distance of every cell from the nearest one with the wrong value, along one line (Felzenszwalb and Huttenlocher). */
+function edt(f: Float32Array, n: number, out: Float32Array, at: number, step: number) {
+  const v = new Int32Array(n), z = new Float32Array(n + 1);
+  let k = 0;
+  z[0] = -1e20;
+  z[1] = 1e20;
+  for (let q = 1; q < n; q++) {
+    let s;
+    do {
+      s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * (q - v[k]));
+    } while (s <= z[k] && --k >= 0);
+    v[++k] = q;
+    z[k] = s;
+    z[k + 1] = 1e20;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) {
+    while (z[k + 1] < q) k++;
+    out[at + q * step] = (q - v[k]) ** 2 + f[v[k]];
+  }
+}
+
+/** How far each pixel is inside the letters of the name (negative outside), for the chrome. */
+export function nameField(stacked: boolean) {
+  const { W, H, px } = drawName(stacked);
+  const pad = 60;
+  const w = W + pad * 2, h = H + pad * 2;
+  const dist = (inside: boolean) => {
+    const d = new Float32Array(w * h).fill(inside ? 0 : 1e9);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 127) d[(y + pad) * w + x + pad] = inside ? 1e9 : 0;
+    const line = new Float32Array(Math.max(w, h));
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) line[y] = d[y * w + x];
+      edt(line, h, d, x, w);
+    }
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) line[x] = d[y * w + x];
+      edt(line, w, d, y * w, 1);
+    }
+    return d.map(Math.sqrt);
+  };
+  const a = dist(true), b = dist(false);
+  // Blurred, so the corners soften and the slanted edges lose their pixel steps.
+  const blur = (data: Float32Array, r: number) => {
+  for (let pass = 0; pass < 3; pass++)
+    for (const [step, len] of [[1, w], [w, h]]) {
+      const out = new Float32Array(w * h);
+      for (let line = 0; line < (w * h) / len; line++) {
+        const start = step === 1 ? line * w : line;
+        const get = (i: number) => data[start + Math.min(len - 1, Math.max(0, i)) * step];
+        let sum = 0;
+        for (let i = -r; i <= r; i++) sum += get(i);
+        for (let i = 0; i < len; i++) {
+          out[start + i * step] = sum / (2 * r + 1);
+          sum += get(i + r + 1) - get(i - r);
+        }
+      }
+      data = out;
+    }
+    return data;
+  };
+  // Red is the outline. Green is the surface: a skin held at the outline and blown up, worked out at half size.
+  const edge = blur(a.map((v, i) => v - b[i]), stacked ? 6 : 4).map((v) => v + 2);
+  const hw = w >> 1, hh = h >> 1;
+  const skin = new Float32Array(hw * hh);
+  for (let pass = 0; pass < 140; pass++)
+    for (let y = 1; y < hh - 1; y++)
+      for (let x = 1; x < hw - 1; x++) {
+        const i = y * hw + x;
+        const e = Math.min(1, edge[y * 2 * w + x * 2] / 3 + 0.5);
+        if (e > 0) skin[i] += e * 1.85 * ((skin[i - 1] + skin[i + 1] + skin[i - hw] + skin[i + hw] + 1) / 4 - skin[i]);
+      }
+  const face = blur(edge.map((_, i) => 8 * (skin[Math.min(hh - 1, Math.floor(i / w) >> 1) * hw + ((i % w) >> 1)] ?? 0)), 4);
+  const data = new Float32Array(w * h * 2);
+  for (let i = 0; i < w * h; i++) {
+    data[i * 2] = edge[i];
+    data[i * 2 + 1] = face[i];
+  }
+  return { w, h, W, H, data };
+}
+
+function letters(n: number, stacked: boolean) {
+  const { W, H, px } = drawName(stacked);
+  const ink = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && px[(Math.round(y) * W + Math.round(x)) * 4 + 3] > 128;
+  const rnd = seeded(11);
+
+  // The front is a honeycomb, as tight as two thirds of the beads allow.
+  const comb = (d: number) => {
+    const pts: number[][] = [];
+    for (let row = 0, y = 0; y < H; y += d * 0.866, row++)
+      for (let x = (row % 2) * d * 0.5; x < W; x += d) if (ink(x, y)) pts.push([x, y]);
+    return pts;
+  };
+  let lo = 1.5, hi = 30;
+  for (let k = 0; k < 14; k++) {
+    const mid = (lo + hi) / 2;
+    if (comb(mid).length > n * 0.66) lo = mid;
+    else hi = mid;
+  }
+  const front = comb(hi);
+  const rim: number[][] = [];
+  for (let y = 0; y < H; y += 2)
+    for (let x = 0; x < W; x += 2) if (ink(x, y) && !(ink(x - 3, y) && ink(x + 3, y) && ink(x, y - 3) && ink(x, y + 3))) rim.push([x, y]);
+
+  const depth = 26;
+  const pts = Array.from({ length: n }, (_, i) => {
+    if (i < front.length) return [...front[i], depth];
+    return [...rim[Math.floor(rnd() * rim.length)], depth * (1 - 2 * rnd())];
+  });
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [pts[i], pts[j]] = [pts[j], pts[i]];
+  }
+  const out = new Float32Array(n * 4);
+  pts.forEach(([x, y, z], i) => out.set([(x / W) * 2 - 1, (H / 2 - y) / (W / 2), z / (W / 2), 0], i * 4));
+  return out;
+}
+
 /** A shape name, optionally with numbers after it: "globe", "letter:7", "chain:5". */
 export function makeShape(name: string, n: number): Float32Array {
   const [kind, args = ""] = name.split(":");
@@ -264,6 +406,8 @@ export function makeShape(name: string, n: number): Float32Array {
       return chain(n, x);
     case "dust":
       return dust(n);
+    case "name":
+      return letters(n, x === 2);
     default:
       return sculptures[kind] ? sculpt(sculptures[kind], n) : hand(n, [true, true, true, true], true);
   }
@@ -284,6 +428,7 @@ const poses: Record<string, [number, number, number]> = {
   grid: [-0.35, 0.1, 0.72],
   chain: [-0.2, 0.1, 0.72],
   dust: [0, 0, 0.8],
+  name: [0, 0, 1],
   books: [-0.15, 0.1, 0.72],
   bars: [-0.35, 0.18, 0.64],
   window: [-0.4, 0.15, 0.64],
