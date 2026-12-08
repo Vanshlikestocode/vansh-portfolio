@@ -12,7 +12,7 @@ export interface WallItem {
   clip: boolean;
 }
 
-/** Every project on the inside of a slowly turning drum. Drag to spin it; the ones in front play. */
+/** Every project on the inside of a slowly turning drum. Drag to spin it; the one in front plays. */
 export function Wall({ items }: { items: WallItem[] }) {
   const box = useRef<HTMLDivElement>(null);
   const nudge = useRef<(by: number) => void>(null);
@@ -25,7 +25,9 @@ export function Wall({ items }: { items: WallItem[] }) {
   useEffect(() => {
     const el = box.current!;
     const drum = el.querySelector<HTMLElement>(".drum")!;
-    const tiles = [...drum.children] as HTMLElement[];
+    const tiles = ([...drum.children] as HTMLElement[]).map((tile) => ({
+      tile, at: Number(tile.dataset.at), screen: tile.querySelector("canvas"), off: 180, shown: true,
+    }));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ac = new AbortController();
     const on = { signal: ac.signal };
@@ -36,9 +38,27 @@ export function Wall({ items }: { items: WallItem[] }) {
     let raf = 0;
     let last = 0;
 
-    // Chrome drops the whole page to 30 frames a second while a 30 fps <video> is on show, so they are copied to canvases.
+    // Chrome drops the whole page to 30 frames a second while a 30 fps <video> is on show, so it is copied to a canvas.
     const films = new Map<HTMLCanvasElement, HTMLVideoElement>();
-    const rest = () => films.forEach((f) => f.pause());
+    let front: HTMLCanvasElement | null = null;
+    let frame = -1;
+    const play = (screen: HTMLCanvasElement | null) => {
+      if (screen !== front) {
+        if (front) films.get(front)?.pause();
+        front = screen;
+        frame = -1;
+      }
+      if (!screen) return;
+      let film = films.get(screen);
+      if (!film) {
+        film = Object.assign(document.createElement("video"), { src: `/clips/${screen.dataset.clip}.mp4`, muted: true, loop: true, playsInline: true });
+        films.set(screen, film);
+      }
+      if (film.paused) film.play().catch(() => {});
+      if (film.readyState < 2 || film.currentTime === frame) return;
+      frame = film.currentTime;
+      screen.getContext("2d", { alpha: false })!.drawImage(film, 0, 0, screen.width, screen.height);
+    };
 
     const turn = (now: number) => {
       const dt = Math.min(50, now - last || 16);
@@ -52,30 +72,31 @@ export function Wall({ items }: { items: WallItem[] }) {
         angle += speed * dt;
       }
       tilt += (aim - tilt) * (1 - Math.exp(-dt / 160));
-      drum.style.setProperty("--turn", `${angle}deg`);
-      drum.style.setProperty("--tilt", `${tilt}deg`);
-      tiles.forEach((tile, i) => {
-        const a = (((angle - Number(tile.dataset.at) + 180) % 360) + 360) % 360 - 180;
-        tiles[i].style.visibility = Math.abs(a) < 75 ? "" : "hidden";
-        const screen = tile.querySelector("canvas");
-        if (!screen || still) return;
-        if (Math.abs(a) >= 34) return films.get(screen)?.pause();
-        let film = films.get(screen);
-        if (!film) {
-          film = Object.assign(document.createElement("video"), { src: `/clips/${screen.dataset.clip}.mp4`, muted: true, loop: true, playsInline: true });
-          films.set(screen, film);
-        }
-        if (film.paused) film.play().catch(() => {});
-        if (film.readyState > 1) screen.getContext("2d")!.drawImage(film, 0, 0, screen.width, screen.height);
-      });
+      // Only the drum is touched each frame: setting a CSS variable here would restyle all 28 tiles.
+      drum.style.transform = `translateZ(calc(var(--r) * 0.62)) rotateX(${tilt.toFixed(3)}deg) rotateY(${angle.toFixed(3)}deg)`;
+      let near: (typeof tiles)[number] | null = null;
+      for (const t of tiles) {
+        t.off = Math.abs((((angle - t.at + 180) % 360) + 360) % 360 - 180);
+        const show = t.off < 75;
+        if (show !== t.shown) t.tile.style.visibility = (t.shown = show) ? "" : "hidden";
+        if (t.screen && t.off < 25 && (!near || t.off < near.off)) near = t;
+      }
+      if (!still) play(near?.screen ?? null);
       raf = requestAnimationFrame(turn);
     };
     const io = new IntersectionObserver(([e]) => {
       cancelAnimationFrame(raf);
       if (e.isIntersecting) raf = requestAnimationFrame(turn);
-      else rest();
+      else play(null);
     });
     io.observe(el);
+    // Every picture is fetched before the wall comes into view, so none of them pops in.
+    const early = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      drum.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
+      early.disconnect();
+    }, { rootMargin: "300% 0px" });
+    early.observe(el);
 
     nudge.current = (by) => { goal = (goal ?? angle) + by; };
     el.addEventListener("pointerdown", (e) => {
@@ -109,8 +130,9 @@ export function Wall({ items }: { items: WallItem[] }) {
     }, on);
     return () => {
       ac.abort();
-      rest();
+      play(null);
       io.disconnect();
+      early.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [items]);
@@ -126,7 +148,7 @@ export function Wall({ items }: { items: WallItem[] }) {
             return (
               <li key={p.slug} data-at={at} style={{ "--at": `${at}deg`, "--row": row } as React.CSSProperties}>
                 <Link href={`/work/${p.slug}`} draggable={false} style={{ backgroundColor: p.accent }}>
-                  <Image src={p.image} alt="" width={640} height={355} sizes="460px" draggable={false} />
+                  <Image src={p.image} alt="" width={800} height={444} unoptimized draggable={false} />
                   {p.clip && <canvas data-clip={p.slug} width={640} height={355} aria-hidden="true" />}
                   <span>{p.name}</span>
                 </Link>

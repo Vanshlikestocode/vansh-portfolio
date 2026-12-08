@@ -16,7 +16,7 @@ import { site } from "@/data/site";
 const all = projects.filter((p) => p.slug !== "portfolio-v1");
 // The ones with something to watch go in front.
 const wall: WallItem[] = all
-  .map((p) => ({ slug: p.slug, name: p.name, accent: p.accent, image: p.image ?? `/work/beads/${p.slug}.jpg`, clip: !!p.links.demo && p.slug !== "queueless" }))
+  .map((p) => ({ slug: p.slug, name: p.name, accent: p.accent, image: `/wall/${p.image?.match(/([\w-]+)\.\w+$/)?.[1] ?? p.slug}.webp`, clip: !!p.links.demo && p.slug !== "queueless" }))
   .sort((a, b) => Number(b.clip || b.slug === "queueless") - Number(a.clip || a.slug === "queueless"));
 const names = [...new Set(all.flatMap((p) => p.technologies))];
 const tools: Tool[] = names
@@ -31,7 +31,7 @@ const calm = (field: string) => ({ ...sceneProps({ shape: "dust", field, bead: f
 export default function Home() {
   return (
     <>
-      <HeroScene doodles={doodles} tested={model.test} right={model.right} />
+      <HeroScene doodles={doodles} />
 
       <div id="work">
         {leadScenes.map((s) => <LeadScene key={s.slug} scene={s} project={getProject(s.slug)!} />)}
@@ -43,7 +43,7 @@ export default function Home() {
         <Mistakes names={doodles.map((d) => d.name)} counts={model.confusion} />
       </section>
 
-      <section id="projects" {...calm("#8a4dff")} className="relative overflow-hidden py-24 lg:py-32">
+      <section id="projects" className="relative overflow-hidden py-24 lg:py-32">
         <h2 className="display px-5 text-[clamp(2.4rem,5.4vw,5.2rem)] sm:px-10 lg:px-16">All {all.length} projects</h2>
         <p className="mt-3 px-5 text-lg sm:px-10 sm:text-xl lg:px-16">Drag the wall to spin it.</p>
         <Wall items={wall} />

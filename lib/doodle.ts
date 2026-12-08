@@ -1,7 +1,7 @@
 import model from "../data/doodle.json" with { type: "json" };
 
 /*
- * The doodle model: three convolutions and two dense layers, 62,580 numbers in all, run in plain
+ * The doodle model: three convolutions and two dense layers, run in plain
  * JavaScript. Trained by scripts/train-doodle.py on Google's Quick, Draw! drawings (CC BY 4.0).
  */
 interface Layer {
@@ -10,10 +10,10 @@ interface Layer {
   bias: number[];
 }
 export interface Thought {
-  /** Every neuron after each layer, flattened: 8x14x14, 24x7x7, 32x7x7, 32. */
+  /** Every neuron after each layer, flattened: 16x14x14, 32x7x7, 64x7x7, 160. */
   layers: Float32Array[];
   probs: number[];
-  /** How hard each of the 32 last neurons pushes each of the 12 answers, answer by answer. */
+  /** How hard each of the last neurons pushes each answer, answer by answer. */
   pushes: Float32Array;
 }
 
@@ -32,16 +32,19 @@ export function makeModel(bytes: Int8Array) {
     const w = weights[l];
     const pad = k >> 1;
     const out = new Float32Array(outs * size * size);
-    for (let o = 0; o < outs; o++)
+    for (let o = 0; o < outs; o++) out.fill(layers[l].bias[o], o * size * size, (o + 1) * size * size);
+    // Most of the input is blank, so each lit neuron adds itself to the ones it reaches.
+    for (let i = 0; i < ins; i++)
       for (let y = 0; y < size; y++)
         for (let c = 0; c < size; c++) {
-          let sum = layers[l].bias[o];
-          for (let i = 0; i < ins; i++)
-            for (let a = Math.max(0, pad - y); a < Math.min(k, size + pad - y); a++)
-              for (let b = Math.max(0, pad - c); b < Math.min(k, size + pad - c); b++)
-                sum += x[(i * size + y + a - pad) * size + c + b - pad] * w[((o * ins + i) * k + a) * k + b];
-          out[(o * size + y) * size + c] = Math.max(0, sum);
+          const v = x[(i * size + y) * size + c];
+          if (!v) continue;
+          for (let o = 0; o < outs; o++)
+            for (let a = Math.max(0, y + pad - size + 1); a < Math.min(k, y + pad + 1); a++)
+              for (let b = Math.max(0, c + pad - size + 1); b < Math.min(k, c + pad + 1); b++)
+                out[(o * size + y + pad - a) * size + c + pad - b] += v * w[((o * ins + i) * k + a) * k + b];
         }
+    for (let n = 0; n < out.length; n++) out[n] = Math.max(0, out[n]);
     return out;
   };
   /** Keeps the strongest of every 2 by 2. */
@@ -69,7 +72,7 @@ export function makeModel(bytes: Int8Array) {
     const a = pool(conv(drawing, 28, 0), 28);
     const b = pool(conv(a, 14, 1), 14);
     const c = conv(b, 7, 2);
-    const d = dense(c, 3).map((v) => Math.max(0, v));
+    const d = dense(pool(c, 7), 3).map((v) => Math.max(0, v));
     const out = dense(d, 4);
     const top = Math.max(...out);
     const exp = [...out].map((v) => Math.exp(v - top));

@@ -10,7 +10,14 @@ in vec4 a; in vec4 b; in float s;
 uniform float T, time, aspect, scale, size, burst, shadow, force;
 uniform vec2 off, ptr, hit, rot, level;
 uniform float cars[6], chaos;
+uniform highp sampler2D lights;
 out float vz; out float vw; out float vf; out float vs; out float vy;
+// Beads of the net carry the number of their neuron, whose light is in a small texture.
+float own(float w){
+  if(w>-9.) return w;
+  int n=int(-w-9.5); float v=texelFetch(lights, ivec2(n%128,n/128), 0).r;
+  return v==0. ? -1. : v;
+}
 float spk(float w, float lv){
   if(w>5.5) return 1.;
   if(w>3.5) return step((w-4.)*100.+.01, lv);
@@ -28,8 +35,9 @@ void main(){
   float m = sin(k*3.14159);
   p += m*chaos*vec3(sin(s*91.), cos(s*57.), sin(s*133.));
   p += .006*vec3(sin(time*1.3+s*40.), cos(time*1.1+s*70.), 0.);
-  vw = mix(spk(a.w,level.x), spk(b.w,level.y), k);
-  vf = mix(step(a.w,-.5), step(b.w,-.5), k);
+  float aw=own(a.w), bw=own(b.w);
+  vw = mix(spk(aw,level.x), spk(bw,level.y), k);
+  vf = mix(step(aw,-.5), step(bw,-.5), k);
   float cy=cos(rot.x), sy=sin(rot.x), cx=cos(rot.y), sx=sin(rot.y);
   p.xz = mat2(cy,-sy,sy,cy)*p.xz;
   p.yz = mat2(cx,sx,-sx,cx)*p.yz;
@@ -57,7 +65,7 @@ void main(){
   float w = clamp(vw,0.,1.);
   vec3 deep = field*field*.09 + vec3(.022,.014,.04);
   // First pass: the light thrown off by each bead.
-  if(shadow>.5){ float g=(1.-r)*(1.-r); o = vec4(mix(bead*.3,spark,w), g*mix(.014,.011,w)*(1.-vf)*(1.-dim)); return; }
+  if(shadow>.5){ float g=(1.-r)*(1.-r); o = vec4(mix(bead*.3,spark,w), g*mix(.042,.033,w)*(1.-vf)*(1.-dim)); return; }
   vec3 n = vec3(c.x,-c.y,sqrt(1.-r));
   vec3 base = mix(bead, spark, w);
   float key = max(dot(n, normalize(vec3(-.5,.75,.55))),0.);
@@ -198,7 +206,11 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   };
   const bufs = new Map<string, WebGLBuffer | null>();
   const bufOf = (shape: string) => {
-    if (!bufs.has(shape)) bufs.set(shape, vbo(shapes.makeShape(shape, N)));
+    if (!bufs.has(shape)) {
+      const beads = shapes.makeShape(shape, N);
+      if (shape === "net") for (let i = 0; i < N; i++) beads[i * 4 + 3] = -10 - shapes.neuronOf(i, N);
+      bufs.set(shape, vbo(beads));
+    }
     return bufs.get(shape)!;
   };
   const seeds = vbo(Float32Array.from({ length: N }, (_, i) => (i * 0.61803) % 1));
@@ -212,21 +224,25 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
 
   // The doodle model's beads light up with its neurons, the early layers first.
   const cells = shapes.netLayers.reduce((a, b) => a + b, 0);
-  const pace = shapes.netLayers.flatMap((count, l) => new Array<number>(count).fill([70, 110, 160, 220, 270, 320][l]));
+  const paces = [70, 110, 160, 220, 270, 320];
   const want = new Float32Array(cells);
   const lit = new Float32Array(cells);
-  const wires = cells - 12 - 384;
-  let net: Float32Array | null = null;
+  const lamps = new Uint8Array(128 * Math.ceil(cells / 128));
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 128, lamps.length / 128);
   const fire = (ms: number) => {
-    net ??= shapes.makeShape("net", N);
-    for (let k = 0; k < cells; k++) lit[k] += (want[k] - lit[k]) * (1 - Math.exp(-ms / pace[k]));
-    for (let b = 0; b < N; b++) {
-      const k = shapes.neuronOf(b, N);
-      // Wires fade right back unless something is going down them.
-      net[b * 4 + 3] = k >= wires && k < wires + 384 && lit[k] < 0.12 ? -1 : lit[k];
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufOf("net"));
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, net);
+    let k = 0;
+    shapes.netLayers.forEach((count, l) => {
+      const ease = 1 - Math.exp(-ms / paces[l]);
+      for (const end = k + count; k < end; k++) {
+        lit[k] += (want[k] - lit[k]) * ease;
+        // Zero means faded right back: wires with nothing going down them.
+        lamps[k] = l === 4 && lit[k] < 0.12 ? 0 : 1 + Math.min(254, lit[k] * 254);
+      }
+    });
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, lamps.length / 128, gl.RED, gl.UNSIGNED_BYTE, lamps);
   };
   window.addEventListener("beads:net", (e) => {
     want.set((e as CustomEvent<Float32Array>).detail);
@@ -267,8 +283,11 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
 
   let dim = 0;
   let W = 1, H = 1, dpr = 1;
+  /** How sharp to draw. Comes down until the screen keeps up. */
+  let sharp = window.innerWidth < 768 ? 2 : 1.5;
+  let slow = 0, frames = 0;
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, sharp);
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     canvas.width = Math.round(W * dpr);
@@ -391,8 +410,19 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
 
   const draw = (now: number) => {
     raf = 0;
-    const dt = Math.min(50, now - last || 16);
+    const gap = now - last;
+    const dt = Math.min(50, gap || 16);
     last = now;
+    if (gap < 150) {
+      slow += gap;
+      if (++frames === 45) {
+        if (slow / frames > 20 && dpr > 1) {
+          sharp = Math.max(1, dpr * 0.8);
+          resize();
+        }
+        slow = frames = 0;
+      }
+    }
     if (!scenes.length || document.hidden) return;
     const pos = position();
     if (pos === null) return;
@@ -509,11 +539,11 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     if (dim < 0.7) {
-      // Every eighth bead glows, which is enough and keeps it quick.
+      // One bead in 24 glows, which is enough and keeps it quick.
       const parts = [["a", bufOf(A.shape), 4], ["b", bufOf(B.shape), 4], ["s", seeds, 1]] as const;
-      for (const [name, buf, size] of parts) bind(name, buf, size, 8);
+      for (const [name, buf, size] of parts) bind(name, buf, size, 24);
       gl.uniform1f(U.shadow, 1);
-      gl.drawArrays(gl.POINTS, 0, N / 8);
+      gl.drawArrays(gl.POINTS, 0, Math.floor(N / 24));
       for (const [name, buf, size] of parts) bind(name, buf, size);
     }
     gl.uniform1f(U.shadow, 0);

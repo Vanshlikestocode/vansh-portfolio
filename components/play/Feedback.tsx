@@ -1,10 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 
 /* The chime is made on the spot, so there is nothing to download. */
-const KEY = "v:sound";
 const NOTES = [440, 493.88, 554.37, 659.26, 739.99, 880, 987.77, 1108.73, 1318.51];
 
 let ctx: AudioContext | null = null;
@@ -75,19 +74,6 @@ function buzz(pattern: number | number[]) {
   iosSwitch.click();
 }
 
-const subs = new Set<() => void>();
-const soundOn = () => {
-  try {
-    return localStorage.getItem(KEY) !== "off";
-  } catch {
-    return true;
-  }
-};
-const subscribe = (f: () => void) => {
-  subs.add(f);
-  return () => subs.delete(f);
-};
-
 let lastTick = 0;
 // Browsers only allow sound and touch after the visitor has done something.
 const asleep = () => navigator.userActivation && !navigator.userActivation.hasBeenActive;
@@ -99,15 +85,14 @@ function feel(kind: keyof typeof buzzes) {
   if (!asleep()) buzz(buzzes[kind]);
 }
 
-/** A chime when a project opens, a buzz for buttons on phones, and the mute button. */
+/** A chime when a project opens, and a buzz for buttons on phones. */
 export function Feedback() {
-  const on = useSyncExternalStore(subscribe, soundOn, () => true);
   const pathname = usePathname();
   const first = useRef(true);
 
   useEffect(() => {
     if (first.current) first.current = false;
-    else if (pathname.startsWith("/work/") && soundOn() && !asleep()) chime();
+    else if (pathname.startsWith("/work/") && !asleep()) chime();
   }, [pathname]);
 
   useEffect(() => {
@@ -125,26 +110,5 @@ export function Feedback() {
     return () => ac.abort();
   }, []);
 
-  return (
-    <button
-      type="button"
-      className="nav-item !p-0"
-      aria-label={on ? "Turn sound off" : "Turn sound on"}
-      data-quiet=""
-      onClick={() => {
-        try {
-          localStorage.setItem(KEY, on ? "off" : "on");
-        } catch {
-          return;
-        }
-        subs.forEach((f) => f());
-        if (!on) chime();
-      }}
-    >
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" />
-        {on ? <path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10" /> : <path d="m13.5 8 4 4m0-4-4 4" />}
-      </svg>
-    </button>
-  );
+  return null;
 }

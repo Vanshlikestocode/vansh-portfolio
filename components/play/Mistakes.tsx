@@ -9,6 +9,8 @@ export function Mistakes({ names, counts }: { names: string[]; counts: number[][
     .filter((m) => m.was !== m.said)
     .sort((a, b) => b.n - a.n)
     .slice(0, 5);
+  // The grid only has room for a dozen: the ones mixed up most, and then whatever comes first.
+  const shown = [...new Set([...worst.flatMap((m) => [m.was, m.said]), ...names.keys()])].slice(0, 12);
   const [pick, setPick] = useState(worst[0]);
   const top = worst[0].n;
   const total = counts.flat().reduce((a, b) => a + b, 0);
@@ -37,21 +39,21 @@ export function Mistakes({ names, counts }: { names: string[]; counts: number[][
             : `${names[pick.was]} taken for ${names[pick.said].toLowerCase()}: ${pick.n} of ${each.toLocaleString("en")} times.`}
         </p>
         <div className="mixups" role="img" aria-label={`A grid of what was drawn against what the model said. The biggest mix-up is ${names[worst[0].was]} taken for ${names[worst[0].said]}, ${top} times.`}>
-          {counts.map((row, was) => [
+          {shown.map((was, y) => [
             <span key={was} className="mixups-name" data-on={was === pick.was ? "" : undefined}>{names[was]}</span>,
-            ...row.map((n, said) => (
+            ...shown.map((said, x) => ({ said, x, n: counts[was][said] })).map(({ said, x, n }) => (
               <i
                 key={`${was}-${said}`}
                 data-on={was === pick.was && said === pick.said ? "" : undefined}
                 data-right={was === said ? "" : undefined}
-                style={{ "--v": was === said ? 0 : n / top, "--i": was + said } as React.CSSProperties}
+                style={{ "--v": was === said ? 0 : n / top, "--i": x + y } as React.CSSProperties}
                 onPointerEnter={() => setPick({ was, said, n })}
                 onPointerDown={() => setPick({ was, said, n })}
               />
             )),
           ])}
           <span />
-          {names.map((n, said) => <b key={n} data-on={said === pick.said ? "" : undefined}>{n}</b>)}
+          {shown.map((said) => <b key={said} data-on={said === pick.said ? "" : undefined}>{names[said]}</b>)}
         </div>
         <p className="mt-3 text-base">Down: what was drawn. Across: what the AI said. Brighter means more mistakes.</p>
       </div>

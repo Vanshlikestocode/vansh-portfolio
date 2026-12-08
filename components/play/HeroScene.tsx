@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Doodle } from "@/data/doodles";
 import { heroScene, sceneProps } from "@/data/scenes";
-import { makeModel, type Thought } from "@/lib/doodle";
 import { feel } from "@/lib/feel";
 
 type Point = [number, number];
@@ -33,15 +32,6 @@ function shrink(strokes: Point[][], g: CanvasRenderingContext2D) {
   return Float32Array.from({ length: 784 }, (_, i) => px[i * 4] / 255);
 }
 
-/** Every neuron from 0 to 1 against the strongest in its layer, in the order the net sculpture wants. */
-function neurons({ layers, pushes, probs }: Thought) {
-  const level = (x: ArrayLike<number>) => {
-    const top = Math.max(1e-6, ...Array.from(x));
-    return Array.from(x, (v) => Math.max(0, v / top) ** 0.8);
-  };
-  return Float32Array.from([...layers.flatMap(level), ...level(pushes).map((v) => v ** 2), ...probs.map((v) => v ** 0.6)]);
-}
-
 /** Points along a doodle's paths, in a 100 by 100 box. */
 function trace(d: string): Point[] {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -61,7 +51,7 @@ interface Pad {
 }
 
 /** The opening: draw something, watch the model think, and the beads turn into what it saw. */
-export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; tested: number; right: number }) {
+export function HeroScene({ doodles }: { doodles: Doodle[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pad = useRef<Pad>(null);
   const [probs, setProbs] = useState<number[] | null>(null);
@@ -81,7 +71,12 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
     const on = { signal: ac.signal };
     let strokes: Point[][] = [];
     let pen: Point[] | null = null;
-    let think: ReturnType<typeof makeModel> | null = null;
+    const model = new Worker(new URL("../../lib/doodle.worker.ts", import.meta.url));
+    let ready = false;
+    let busy = false;
+    let again = false;
+    /** Which drawing this is, so an answer about an old one is ignored. */
+    let sheet = 0;
     let last: number[] | null = null;
     let timer = 0;
     let frame = 0;
@@ -100,33 +95,55 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
       }
       g.setTransform(d, 0, 0, d, 0, 0);
       g.clearRect(0, 0, w, h);
-      g.strokeStyle = "#fff";
       g.lineCap = g.lineJoin = "round";
-      g.lineWidth = Math.max(6, Math.min(w, h) * 0.026);
-      g.shadowColor = "#ffe08a";
-      g.shadowBlur = 14;
+      const thick = Math.max(6, Math.min(w, h) * 0.026);
+      const lines = new Path2D();
       for (const s of strokes) {
-        g.beginPath();
-        s.forEach((p) => g.lineTo(...p));
-        if (s.length === 1) g.lineTo(s[0][0] + 0.01, s[0][1]);
-        g.stroke();
+        lines.moveTo(...s[0]);
+        s.forEach((p) => lines.lineTo(...p));
+        if (s.length === 1) lines.lineTo(s[0][0] + 0.01, s[0][1]);
+      }
+      // A soft edge from a few see-through lines: a real blur is slow to draw while the pen moves.
+      for (const [wider, ink] of [[22, "rgb(255 224 138 / 0.06)"], [14, "rgb(255 224 138 / 0.1)"], [7, "rgb(255 224 138 / 0.18)"], [0, "#fff"]] as const) {
+        g.lineWidth = thick + wider;
+        g.strokeStyle = ink;
+        g.stroke(lines);
       }
     };
     const look = () => {
       frame = 0;
       paint();
-      if (!think || !strokes.length) return;
-      const thought = think(shrink(strokes, tiny));
-      last = thought.probs;
-      setProbs(last);
-      window.dispatchEvent(new CustomEvent("beads:net", { detail: neurons(thought) }));
+      if (!ready || !strokes.length) return;
+      if (busy) {
+        again = true;
+        return;
+      }
+      busy = true;
+      again = false;
+      model.postMessage({ id: sheet, drawing: shrink(strokes, tiny) });
     };
+    model.addEventListener("message", ({ data }: MessageEvent<"ready" | { id: number; probs: number[]; beads: Float32Array }>) => {
+      if (data === "ready") {
+        ready = true;
+        if (strokes.length) look();
+        else auto = window.setTimeout(next, 900);
+        return;
+      }
+      busy = false;
+      if (data.id === sheet) {
+        last = data.probs;
+        setProbs(last);
+        window.dispatchEvent(new CustomEvent("beads:net", { detail: data.beads }));
+      }
+      if (again) look();
+    }, on);
     const soon = () => {
       frame ||= requestAnimationFrame(look);
     };
     const clear = () => {
       clearTimeout(timer);
       clearTimeout(auto);
+      sheet++;
       strokes = [];
       pen = last = null;
       decided = false;
@@ -142,7 +159,9 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
       timer = window.setTimeout(() => {
         if (!last) return;
         const k = last.indexOf(Math.max(...last));
-        if (last[k] > 0.8) {
+        // A bird that might be a duck is still an answer: both open the same project.
+        const sure = last.reduce((sum, p, i) => sum + (doodles[i].project?.slug === doodles[k].project?.slug ? p : 0), 0);
+        if (sure > 0.65) {
           setFound(k);
           decided = true;
           if (!handsOff) feel("win");
@@ -219,7 +238,7 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
     };
 
     // Until someone picks up the pen, the page shows what it does.
-    const tour = ["queueless", "stintcast", "hazardclock", "carbonslip", "coverproof"].map((s) => doodles.findIndex((d) => d.slug === s));
+    const tour = ["queueless", "stintcast", "hazardclock", "carbonslip", "coverproof"].map((s) => doodles.findIndex((d) => d.project?.slug === s));
     let turn = 0;
     const next = () => {
       if (!handsOff || ac.signal.aborted) return;
@@ -236,17 +255,9 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
     io.observe(el);
     const ro = new ResizeObserver(paint);
     ro.observe(el);
-    fetch("/doodle.bin", on)
-      .then((r) => r.arrayBuffer())
-      .then((b) => {
-        think = makeModel(new Int8Array(b));
-        if (strokes.length) look();
-        else auto = window.setTimeout(next, 900);
-      })
-      .catch(() => {});
-
     return () => {
       ac.abort();
+      model.terminate();
       io.disconnect();
       ro.disconnect();
       clearTimeout(timer);
@@ -260,7 +271,7 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
   const pct = (p: number) => `${Math.round(p * 100)}%`;
 
   return (
-    <section {...sceneProps(hit?.scene ?? heroScene)} data-found={hit ? "" : undefined} className="scene hero">
+    <section {...sceneProps(hit?.project?.scene ?? heroScene)} data-found={hit?.project ? "" : undefined} className="scene hero">
       <div className="scene-text">
         <div className="hero-words">
           <h1 className="display text-[clamp(3rem,6.2vw,6.6rem)]">Vansh Dave</h1>
@@ -279,17 +290,17 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
           </div>
           <div className="pad-under">
             <p aria-live={mine ? "polite" : "off"}>
-              {hit ? <>That&apos;s {hit.a}.</> : unsure ? <>Not sure yet. Keep drawing.</> : best >= 0 && probs![best] > 0.4 ? <>{doodles[best].name}? {pct(probs![best])}</> : <>A burger, a car, a clock…</>}
+              {hit ? <>That&apos;s {hit.a}.{!hit.project && " No project for that one yet."}</> : unsure ? <>Not sure yet. Keep drawing.</> : best >= 0 && probs![best] > 0.4 ? <>{doodles[best].name}? {pct(probs![best])}</> : <>A burger, a car, a clock…</>}
             </p>
             <div className="flex flex-wrap gap-2">
-              {hit && <Link href={`/work/${hit.slug}`} className="chip" data-on="">Open {hit.project}</Link>}
+              {hit?.project && <Link href={`/work/${hit.project.slug}`} className="chip" data-on="">Open {hit.project.name}</Link>}
               {mine && probs && <button type="button" className="chip" onClick={() => pad.current?.clear()}>Clear</button>}
             </div>
           </div>
           <div className="slot" data-slot="" />
           <ul className="answers" aria-label="Or pick a drawing">
-            {doodles.map((d, k) => (
-              <li key={d.slug}>
+            {doodles.slice(0, 12).map((d, k) => (
+              <li key={d.name}>
                 <button type="button" style={{ "--p": probs?.[k] ?? 0 } as React.CSSProperties} data-best={k === best && (probs?.[k] ?? 0) > 0.4 ? "" : undefined} onClick={() => pad.current?.draw(k)}>
                   {d.name}
                 </button>
@@ -297,11 +308,6 @@ export function HeroScene({ doodles, tested, right }: { doodles: Doodle[]; teste
             ))}
           </ul>
         </div>
-        <p className="hero-note">
-          A neural network I trained on drawings from Google&apos;s{" "}
-          <a href="https://quickdraw.withgoogle.com/data" className="underline underline-offset-2" target="_blank" rel="noopener noreferrer">Quick, Draw!</a>
-          {" "}It runs in your browser and got {pct(right / tested)} of {tested.toLocaleString("en")} new drawings right.
-        </p>
       </div>
     </section>
   );

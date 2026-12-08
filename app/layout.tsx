@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Latin, JetBrains_Mono } from "next/font/google";
-import Link from "next/link";
 import { Feedback } from "@/components/play/Feedback";
+import { Header } from "@/components/Header";
 import { Beads } from "@/components/story/Beads";
 import { site } from "@/data/site";
 import "./globals.css";
@@ -81,15 +81,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a href="#main" className="btn btn-solid fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">
           Skip to content
         </a>
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-between p-3 text-base font-medium sm:p-5">
-          <div className="dock"><Link href="/" className="nav-item">Vansh<span className="max-[359px]:hidden">&nbsp;Dave</span></Link></div>
-          <nav aria-label="Main" className="dock">
-            <Link href="/#work" className="nav-item">Work</Link>
-            <Link href="/#about" className="nav-item">About</Link>
-            <Link href="/#contact" className="nav-item">Contact</Link>
-            <Feedback />
-          </nav>
-        </header>
+        <Header />
+        <Feedback />
         <Beads />
         <main id="main" tabIndex={-1} className="relative outline-none">{children}</main>
       </body>
