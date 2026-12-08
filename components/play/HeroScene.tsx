@@ -79,6 +79,8 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
     let sheet = 0;
     let last: number[] | null = null;
     let timer = 0;
+    let later = 0;
+    let told = 0;
     let frame = 0;
     let auto = 0;
     let handsOff = true;
@@ -110,6 +112,17 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
         g.stroke(lines);
       }
     };
+    /** Shows the odds a few times a second; the bars glide in between. */
+    const tell = () => {
+      clearTimeout(later);
+      const wait = told + 130 - performance.now();
+      if (wait > 0) {
+        later = window.setTimeout(tell, wait);
+        return;
+      }
+      told = performance.now();
+      setProbs(last);
+    };
     const look = () => {
       frame = 0;
       paint();
@@ -132,7 +145,7 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
       busy = false;
       if (data.id === sheet) {
         last = data.probs;
-        setProbs(last);
+        tell();
         window.dispatchEvent(new CustomEvent("beads:net", { detail: data.beads }));
       }
       if (again) look();
@@ -143,6 +156,7 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
     const clear = () => {
       clearTimeout(timer);
       clearTimeout(auto);
+      clearTimeout(later);
       sheet++;
       strokes = [];
       pen = last = null;
@@ -262,21 +276,23 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
       ro.disconnect();
       clearTimeout(timer);
       clearTimeout(auto);
+      clearTimeout(later);
       cancelAnimationFrame(frame);
     };
   }, [doodles]);
 
+  const soonShapes = [...new Set(doodles.flatMap((d) => d.project?.scene.shape ?? []))].join(" ");
   const best = probs ? probs.indexOf(Math.max(...probs)) : -1;
   const hit = found === null ? null : doodles[found];
   const pct = (p: number) => `${Math.round(p * 100)}%`;
 
   return (
-    <section {...sceneProps(hit?.project?.scene ?? heroScene)} data-found={hit?.project ? "" : undefined} className="scene hero">
+    <section {...sceneProps(hit?.project?.scene ?? heroScene)} data-soon={soonShapes} data-found={hit?.project ? "" : undefined} className="scene hero">
       <div className="scene-text">
         <div className="hero-words">
           <h1 className="display text-[clamp(3rem,6.2vw,6.6rem)]">Vansh Dave</h1>
           <p className="mt-3 text-xl font-semibold leading-tight sm:text-2xl">AI engineer and <span className="whitespace-nowrap">full-stack</span> developer</p>
-          <p className="mt-2 max-w-[34ch] text-lg leading-snug max-sm:hidden">I train models, build the apps around them and put them online. Based in Mumbai.</p>
+          <p className="mt-2 max-w-[34ch] text-lg leading-snug max-sm:hidden">I build AI models and the apps around them, and put them online. Based in Mumbai.</p>
           <div className="mt-6 flex flex-wrap gap-3 max-lg:hidden">
             <a href="#work" className="btn btn-solid">See my work</a>
             <a href="#contact" className="btn btn-line">Contact</a>

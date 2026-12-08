@@ -81,6 +81,8 @@ export const leadScenes: LeadScene[] = [
 const shapes: Record<string, string> = {
   whosasking: "hook",
   precedent: "gavel",
+  volselect: "climb",
+  convert: "wheel",
   "flyway-risk": "bird",
   figuretwin: "twins",
   shelfread: "books",

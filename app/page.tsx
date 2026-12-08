@@ -1,12 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
+import { Clip } from "@/components/play/Clip";
 import { GuessScene } from "@/components/play/GuessScene";
 import { HeroScene } from "@/components/play/HeroScene";
 import { LeadScene } from "@/components/play/LeadScene";
-import { Mistakes } from "@/components/play/Mistakes";
 import { Mumbai } from "@/components/play/Mumbai";
+import { ProjectList } from "@/components/play/ProjectList";
 import { Tools, type Tool } from "@/components/play/Tools";
 import { Wall, type WallItem } from "@/components/play/Wall";
-import model from "@/data/doodle.json";
 import { doodles } from "@/data/doodles";
 import { guesses } from "@/data/play";
 import { getProject, projects } from "@/data/projects";
@@ -22,6 +23,7 @@ const tools: Tool[] = names
   .filter((t) => t.projects.length > 1)
   .sort((a, b) => b.projects.length - a.projects.length)
   .slice(0, 16);
+const spotlight = getProject("flyway-risk")!;
 const homeRounds = ["whosasking", "precedent", "shelfread", "flyway-risk"].map((s) => guesses.find((g) => g.slug === s)!);
 
 const calm = (field: string) => ({ ...sceneProps({ shape: "dust", field, bead: field, spark: field }), "data-dim": "0.75" });
@@ -37,27 +39,26 @@ export default function Home() {
 
       <GuessScene rounds={homeRounds} title="Guess the score" colours={{ field: "#2a7bff", bead: "#3f5f99", spark: "#ff5fa8" }} />
 
-      <section {...calm("#ffb020")} className="mistakes relative px-5 py-24 sm:px-10 lg:px-16">
-        <Mistakes names={doodles.map((d) => d.name)} counts={model.confusion} />
+      <section {...calm("#ffb020")} className="relative grid items-center gap-10 px-5 py-24 sm:px-10 lg:grid-cols-[1fr_1.5fr] lg:gap-16 lg:px-16 lg:py-32">
+        <div>
+          <h2 className="display text-[clamp(2.6rem,5.6vw,5.6rem)]">{spotlight.name}</h2>
+          <p className="mt-3 max-w-[38ch] text-lg leading-snug sm:text-xl">{spotlight.summary}</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href={`/work/${spotlight.slug}`} className="btn btn-solid">Details</Link>
+            <a href={spotlight.links.demo} className="btn btn-line" target="_blank" rel="noopener noreferrer">Open the app</a>
+          </div>
+        </div>
+        <Link href={`/work/${spotlight.slug}`} aria-hidden="true" tabIndex={-1} className="relative block aspect-[960/532] overflow-hidden rounded-2xl shadow-[0_0_0_1px_rgb(255_255_255/0.18),0_2rem_7rem_rgb(0_0_0/0.6)]">
+          <Image src={spotlight.image!} alt="" fill sizes="(min-width:1024px) 55vw, 100vw" className="object-cover object-left-top" />
+          <Clip slug={spotlight.slug} poster={spotlight.image!} className="absolute inset-0 size-full object-cover object-left-top" />
+        </Link>
       </section>
 
       <section id="projects" className="relative overflow-hidden py-24 lg:py-32">
         <h2 className="display px-5 text-[clamp(2.4rem,5.4vw,5.2rem)] sm:px-10 lg:px-16">All {all.length} projects</h2>
         <p className="mt-3 px-5 text-lg sm:px-10 sm:text-xl lg:px-16"><span className="max-lg:hidden pointer-coarse:hidden">Drag the wall to spin it.</span><span className="lg:pointer-fine:hidden">Swipe to see them all.</span></p>
         <Wall items={wall} />
-        <details className="mt-14 px-5 sm:px-10 lg:px-16">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-bold underline underline-offset-4">See them as a list</summary>
-          <ul className="mt-4 border-t-2 border-light/60">
-            {all.map((p) => (
-              <li key={p.slug} className="border-b border-light/20">
-                <Link href={`/work/${p.slug}`} className="row" style={{ "--c": p.accent } as React.CSSProperties}>
-                  <span className="text-2xl font-bold">{p.name}</span>
-                  <span>{p.subtitle}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </details>
+        <ProjectList items={all.map(({ slug, name, subtitle, accent }) => ({ slug, name, subtitle, accent }))} />
       </section>
 
       <Mumbai>
@@ -70,8 +71,7 @@ export default function Home() {
             predictions, I test it on data it hasn&apos;t seen before and put the score on the page, even when it&apos;s bad.
           </p>
           <p>
-            I&apos;m doing a B.Tech in Artificial Intelligence at NMIMS MPSTME and I graduate in 2028. I&apos;ve also finished
-            Harvard&apos;s CS50.
+            I&apos;m doing a B.Tech in Artificial Intelligence at NMIMS MPSTME. I&apos;ve also finished Harvard&apos;s CS50.
           </p>
         </div>
       </Mumbai>

@@ -37,7 +37,6 @@
     background: var(--color-night);
     color: var(--color-light);
     color-scheme: dark;
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -307,14 +306,25 @@ html {
   border-radius: 0.5rem;
   text-align: left;
   font-weight: 550;
-  background: linear-gradient(rgb(255 224 138 / 0.4) 0 0) left / calc(var(--p) * 100%) 100% no-repeat;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.answers button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(255 224 138 / 0.4);
+  transform: scaleX(var(--p));
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
 }
 .answers button:hover {
   background-color: rgb(255 255 255 / 0.14);
 }
 .answers button[data-best] {
   color: #ffe08a;
-  font-weight: 750;
 }
 html[data-nogl] [data-scene] {
   background: color-mix(in oklab, var(--field) 28%, var(--color-night));
@@ -517,51 +527,6 @@ html[data-dragging] * {
     position: relative;
     margin: 0;
     transform: none;
-  }
-}
-
-/* What the doodle model mixes up. */
-.mixups {
-  display: grid;
-  grid-template-columns: max-content repeat(12, minmax(0, 1fr));
-  gap: 2px;
-  align-items: center;
-  font-size: clamp(0.75rem, 1.1vw, 1rem);
-  line-height: 1;
-}
-.mixups-name {
-  padding-right: 0.6rem;
-}
-.mixups i {
-  aspect-ratio: 1;
-  border-radius: 18%;
-  background: color-mix(in oklab, #ffc94a calc(var(--v) * 100%), rgb(255 255 255 / 0.09));
-  transition: transform 0.5s var(--ease-expo);
-}
-.mixups i[data-right] {
-  background: none;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
-}
-.mixups i[data-on] {
-  outline: 3px solid var(--color-light);
-}
-.mixups b {
-  justify-self: center;
-  align-self: start;
-  padding-top: 0.5rem;
-  font-weight: 400;
-  writing-mode: vertical-rl;
-}
-.mixups [data-on]:not(i) {
-  color: #ffd970;
-  font-weight: 700;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html[data-beads] .mistakes:not([data-in]) .mixups i {
-    transform: scale(0);
-  }
-  .mistakes .mixups i {
-    transition-delay: calc(var(--i) * 25ms);
   }
 }
 

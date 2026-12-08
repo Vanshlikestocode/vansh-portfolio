@@ -87,7 +87,7 @@ void main(){
 const BG_VERT = `#version 300 es
 void main(){ vec2 p = vec2(gl_VertexID==1?3.:-1., gl_VertexID==2?3.:-1.); gl_Position = vec4(p,0.,1.); }`;
 
-/** The room: deep colour, slow silk of light behind the sculpture, and grain so it never bands. */
+/** The room: deep colour, slow silk of light behind the sculpture, drawn small. */
 const BG_FRAG = `#version 300 es
 precision highp float;
 uniform vec3 field; uniform vec2 res, off, ptr; uniform float time, dim, wide;
@@ -110,8 +110,17 @@ void main(){
   float a = res.x/res.y;
   col *= wide>.5 ? mix(.62,1.,smoothstep(-a*.55,a*.18,p.x)) : mix(.5,1.,smoothstep(-.25,.45,p.y));
   col = mix(col, deep*1.1 + turn*pow(k,5.)*.06, dim);
-  col += (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
   o = vec4(col,1.);
+}`;
+
+/** Puts the room on screen: it is all soft light, so it is drawn small and stretched. The grain hides the seams. */
+const FILL_FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D small; uniform vec2 res;
+out vec4 o;
+void main(){
+  o = texture(small, gl_FragCoord.xy/res);
+  o.rgb += (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
 }`;
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -191,10 +200,17 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   };
   const prog = build(VERT, FRAG);
   const room = build(BG_VERT, BG_FRAG);
-  if (!prog || !room) return null;
+  const fill = build(BG_VERT, FILL_FRAG);
+  if (!prog || !room || !fill) return null;
   const at = (p: WebGLProgram, names: string[]) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(p, k)]));
   const U = at(prog, ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "dim"]);
   const R = at(room, ["field", "res", "off", "ptr", "time", "dim", "wide"]);
+  const fillRes = gl.getUniformLocation(fill, "res");
+  gl.useProgram(fill);
+  gl.uniform1i(gl.getUniformLocation(fill, "small"), 1);
+  const small = gl.createTexture();
+  const smallTo = gl.createFramebuffer();
+  let sw = 1, sh = 1;
   const empty = gl.createVertexArray();
   const CARS = gl.getUniformLocation(prog, "cars");
   const N = window.innerWidth < 768 ? 8000 : 24000;
@@ -205,14 +221,18 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     return buf;
   };
   const bufs = new Map<string, WebGLBuffer | null>();
+  const keep = (shape: string, beads: Float32Array) => {
+    if (shape === "net") for (let i = 0; i < N; i++) beads[i * 4 + 3] = -10 - shapes.neuronOf(i, N);
+    bufs.set(shape, vbo(beads));
+  };
   const bufOf = (shape: string) => {
-    if (!bufs.has(shape)) {
-      const beads = shapes.makeShape(shape, N);
-      if (shape === "net") for (let i = 0; i < N; i++) beads[i * 4 + 3] = -10 - shapes.neuronOf(i, N);
-      bufs.set(shape, vbo(beads));
-    }
+    if (!bufs.has(shape)) keep(shape, shapes.makeShape(shape, N));
     return bufs.get(shape)!;
   };
+  const maker = new Worker(new URL("./shapes.worker.ts", import.meta.url));
+  maker.addEventListener("message", ({ data }: MessageEvent<{ shape: string; beads: Float32Array }>) => {
+    if (!ac.signal.aborted && !bufs.has(data.shape)) keep(data.shape, data.beads);
+  });
   const seeds = vbo(Float32Array.from({ length: N }, (_, i) => (i * 0.61803) % 1));
   const bind = (name: string, buf: WebGLBuffer | null, size: number, every = 1) => {
     const loc = gl.getAttribLocation(prog, name);
@@ -266,15 +286,9 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     });
     if (scenes.length) {
       carry = { look: seen ?? { ...scenes[0].look, shape: "dust" }, at: performance.now() };
-      // Build the later shapes one at a time, so the page never stalls.
-      const todo = scenes.slice(1).map((s) => s.look.shape);
-      const next = () => {
-        const shape = todo.shift();
-        if (!shape || ac.signal.aborted) return;
-        bufOf(shape);
-        window.setTimeout(next, 60);
-      };
-      window.setTimeout(next, 400);
+      // Everything that may be needed later, so nothing has to be built in the middle of a change.
+      const later = scenes.flatMap(({ el, look }) => [look.shape, ...(el.dataset.soon?.split(" ") ?? [])]);
+      for (const shape of new Set(later)) if (!bufs.has(shape)) maker.postMessage({ shape, n: N });
     }
     shown = -1;
     spinX = spinY = velX = velY = 0;
@@ -295,7 +309,17 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     if (canvas.width === w && canvas.height === h) return;
     canvas.width = w;
     canvas.height = h;
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    [sw, sh] = [Math.ceil(w / 4), Math.ceil(h / 4)];
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, small);
+    // Ten bits a colour: eight would show bands once stretched.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, sw, sh, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, null);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, smallTo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
     wake();
   };
 
@@ -363,13 +387,15 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
 
   /** Where a scene's beads sit: [x, y, scale]. */
   const place = (s: SceneState) => s.slot ?? [...centre(), wide() ? Math.min(1, (W / H) * 0.6) : Math.min((W / H) * 0.92, ((band()[1] - band()[0]) / H) * 0.98)];
-  const findSlot = (s: SceneState) => {
+  const findSlot = (s: SceneState, ease: number) => {
     const el = s.el.querySelector("[data-slot]");
     if (!el) return;
     const r = el.getBoundingClientRect();
     // Measured against the text, which stays put while the scene is in view.
     const top = r.top - el.closest(".scene-text")!.getBoundingClientRect().top;
-    s.slot = [((r.left + r.width / 2) / H) * 2 - W / H, 1 - ((top + r.height / 2) / H) * 2, (Math.min(r.width, r.height) / H) * (wide() ? 1.4 : 1.12)];
+    const to = [((r.left + r.width / 2) / H) * 2 - W / H, 1 - ((top + r.height / 2) / H) * 2, (Math.min(r.width, r.height) / H) * (wide() ? 1.4 : 1.12)];
+    // When its place moves, the sculpture glides over.
+    s.slot = s.slot ? mix3(s.slot, to, ease) : to;
   };
 
   let shown = -1;
@@ -442,7 +468,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
         s.since = now;
       }
       s.look = look;
-      findSlot(s);
+      findSlot(s, quiet ? 1 : 1 - Math.exp(-dt / 350));
       const lv = Number(s.el.dataset.level ?? 0);
       s.level = quiet ? lv : mix(s.level, lv, 1 - Math.exp(-dt / 160));
     }
@@ -498,20 +524,27 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     dim = mix(dim, Number(near.el.dataset.dim ?? 0), quiet ? 1 : 1 - Math.exp(-dt / 200));
     const time = quiet ? 0 : (now / 1000) % 1000;
 
-    gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, smallTo);
+    gl.viewport(0, 0, sw, sh);
     gl.useProgram(room);
     gl.bindVertexArray(empty);
     gl.uniform3fv(R.field, field);
-    gl.uniform2f(R.res, canvas.width, canvas.height);
+    gl.uniform2f(R.res, sw, sh);
     gl.uniform2f(R.off, c[0], c[1]);
     gl.uniform2f(R.ptr, ptr[0], ptr[1]);
     gl.uniform1f(R.time, time);
     gl.uniform1f(R.dim, dim);
     gl.uniform1f(R.wide, wide() ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(fill);
+    gl.uniform2f(fillRes, canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
     if (A.shape === "net" || B.shape === "net") fire(quiet ? 1e4 : dt);
     gl.useProgram(prog);
     gl.uniform1f(U.dim, dim);
@@ -571,6 +604,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
 
   const stop = () => {
     ac.abort();
+    maker.terminate();
     watch.disconnect();
     cancelAnimationFrame(raf);
     for (const b of [...bufs.values(), seeds]) gl.deleteBuffer(b);

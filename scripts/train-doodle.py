@@ -61,9 +61,7 @@ with torch.no_grad():
 p = probs(te[0]); ok = p.argmax(1) == te[1]; acc = ok.float().mean().item()
 print("test", round(acc, 4), "n", len(ok), {c: round(ok[te[1] == i].float().mean().item(), 3) for i, c in enumerate(C)})
 for t in (.4, .5, .6, .7, .8): m = p.max(1).values > t; print(t, "answers", round(m.float().mean().item(), 3), "right", round(ok[m].float().mean().item(), 4))
-conf = [[0] * len(C) for _ in C]
-for a, b in zip(te[1].tolist(), p.argmax(1).tolist()): conf[a][b] += 1
 open("doodle.bin", "wb").write(out)
-json.dump({"classes": C, "layers": meta, "test": len(ok), "right": int(ok.sum()), "confusion": conf}, open("doodle.json", "w"))
+json.dump({"classes": C, "layers": meta, "test": len(ok), "right": int(ok.sum())}, open("doodle.json", "w"))
 json.dump({"x": te[0][::2950].flatten(1).tolist(), "y": te[1][::2950].tolist(), "p": p[::2950].tolist()}, open("check.json", "w"))
 print("params", sum(q.numel() for q in P), "bytes", len(out))

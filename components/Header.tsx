@@ -32,6 +32,21 @@ export function Header() {
     return () => window.removeEventListener("scroll", scroll);
   }, []);
 
+  // Only these links glide. A glide set in CSS would also play on Back, from the top of the page.
+  useEffect(() => {
+    const glide = (e: MouseEvent) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+      if (!a || a.pathname !== location.pathname || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const to = document.getElementById(a.hash.slice(1));
+      if (!to || a.hash === "#main") return;
+      e.preventDefault();
+      to.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    // Ahead of Next's own link handling.
+    document.addEventListener("click", glide, true);
+    return () => document.removeEventListener("click", glide, true);
+  }, []);
+
   return (
     <header>
       {inside && (

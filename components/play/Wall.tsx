@@ -12,6 +12,9 @@ export interface WallItem {
   clip: boolean;
 }
 
+// Outlives a visit to a project page, so Back finds the wall as it was.
+const left = { angle: null as number | null, scroll: 0 };
+
 // Kept in step with the media query in globals.css.
 const FLAT = "(max-width: 1023px), (pointer: coarse)";
 const watchFlat = (f: () => void) => {
@@ -46,7 +49,13 @@ export function Wall({ items }: { items: WallItem[] }) {
     early.observe(el);
     if (flat) {
       nudge.current = (by) => el.scrollBy({ left: Math.sign(by) * el.clientWidth * 0.8, behavior: "smooth" });
-      return () => early.disconnect();
+      el.scrollLeft = left.scroll;
+      const keep = () => { left.scroll = el.scrollLeft; };
+      el.addEventListener("scroll", keep, { passive: true });
+      return () => {
+        early.disconnect();
+        el.removeEventListener("scroll", keep);
+      };
     }
 
     const tiles = ([...drum.children] as HTMLElement[]).map((tile) => ({
@@ -55,7 +64,7 @@ export function Wall({ items }: { items: WallItem[] }) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ac = new AbortController();
     const on = { signal: ac.signal };
-    let angle = step, speed = 0, way = 1, goal: number | null = null;
+    let angle = left.angle ?? step, speed = 0, way = 1, goal: number | null = null;
     let tilt = 0, aim = 0;
     let drag: { x: number; far: number } | null = null;
     let moved = false;
@@ -101,7 +110,7 @@ export function Wall({ items }: { items: WallItem[] }) {
         angle += speed * dt;
       }
       tilt += (aim - tilt) * (1 - Math.exp(-dt / 160));
-      // Only the drum is touched each frame: setting a CSS variable here would restyle all 28 tiles.
+      // Only the drum is touched each frame: setting a CSS variable here would restyle every tile.
       drum.style.transform = `translateZ(calc(var(--r) * 0.62)) rotateX(${tilt.toFixed(3)}deg) rotateY(${angle.toFixed(3)}deg)`;
       for (const t of tiles) {
         const show = Math.abs((((angle - t.at + 180) % 360) + 360) % 360 - 180) < 75;
@@ -147,6 +156,7 @@ export function Wall({ items }: { items: WallItem[] }) {
       el.scrollLeft = el.scrollTop = 0;
     }, on);
     return () => {
+      left.angle = angle;
       ac.abort();
       play(null);
       drum.style.transform = "";
