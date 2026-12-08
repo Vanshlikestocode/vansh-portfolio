@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Latin, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
+import { Beads } from "@/components/story/Beads";
 import { site } from "@/data/site";
 import "./globals.css";
 
@@ -71,7 +72,7 @@ const personJsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
       <head>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
       </head>
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/#contact" className="nav-item">Contact</Link>
           </nav>
         </header>
+        <Beads />
         <main id="main" tabIndex={-1} className="relative outline-none">{children}</main>
       </body>
     </html>

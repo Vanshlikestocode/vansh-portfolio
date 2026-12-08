@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 import { useReduced } from "@/lib/hooks";
 import { EASE_OUT } from "@/lib/utils";
 
+const fmt = (v: number, d: number) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
 /** Counts up from zero the first time it scrolls into view. */
 export function Counter({
   value,
@@ -25,7 +27,7 @@ export function Counter({
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduced = useReduced();
   const mv = useMotionValue(0);
-  const text = useTransform(mv, (v) => `${prefix}${v.toFixed(decimals)}${suffix}`);
+  const text = useTransform(mv, (v) => `${prefix}${fmt(v, decimals)}${suffix}`);
 
   useEffect(() => {
     if (!inView) return;
@@ -39,7 +41,7 @@ export function Counter({
 
   return (
     <span ref={ref} className={className}>
-      <span className="sr-only">{`${prefix}${value.toFixed(decimals)}${suffix}`}</span>
+      <span className="sr-only">{`${prefix}${fmt(value, decimals)}${suffix}`}</span>
       <motion.span aria-hidden="true" className="tabular-nums">
         {text}
       </motion.span>

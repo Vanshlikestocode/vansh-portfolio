@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GuessScene } from "@/components/play/GuessScene";
+import { ProductWindow } from "@/components/work/ProductWindow";
 import { ProjectPreview } from "@/components/work/ProjectPreview";
+import { CiteScene, DemandScene, LitText, LogScene, PipelineScene, RaceScene, SpotScene, ToyScene } from "@/components/work/Scenes";
+import { Counter } from "@/components/ui/Counter";
+import { embeddable, guesses, spots, type Spot } from "@/data/play";
 import { getProject, projects } from "@/data/projects";
+import { projectScene, sceneProps, type Scene } from "@/data/scenes";
 
 export const dynamicParams = false;
 
@@ -25,89 +30,132 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   };
 }
 
+const cards = ["#ffb81c", "#ff9dbb", "#8fe0bd", "#b9a8ff", "#d8e64c", "#ff8f75"];
+
 export default async function ProjectPage({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) notFound();
   const next = projects[(projects.indexOf(project) + 1) % projects.length];
   const { demo, github, extra = [] } = project.links;
+  const scene = projectScene(project);
+  const guess = guesses.find((g) => g.slug === slug);
+  const spot = spots[slug];
+  const still = project.image ?? `/work/beads/${slug}.jpg`;
 
   return (
     <article>
-      <header className="px-5 pb-16 pt-32 sm:px-10 lg:px-16 lg:pt-40" style={{ backgroundColor: project.accent }}>
-        <h1 className="display max-w-[16ch] text-[clamp(2.4rem,7vw,6.5rem)]">{project.name}</h1>
-        <p className="mt-5 max-w-[52ch] text-xl leading-snug sm:text-2xl">{project.summary}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          {demo && <a href={demo} className="btn btn-solid" target="_blank" rel="noopener noreferrer">Try it</a>}
-          {github && <a href={github} className="btn btn-line" target="_blank" rel="noopener noreferrer">Code</a>}
-          {extra.map((l) => (
-            <a key={l.href} href={l.href} className="btn btn-line" target="_blank" rel="noopener noreferrer">{l.label}</a>
-          ))}
-        </div>
-      </header>
-
-      {project.image ? (
-        <div className="px-5 sm:px-10 lg:px-16" style={{ background: `linear-gradient(${project.accent} 50%, transparent 50%)` }}>
-          <Image src={project.image} alt={`${project.name} screenshot`} width={1440} height={900} priority sizes="100vw" className="h-auto w-full" />
-        </div>
-      ) : (
-        project.preview && (
-          <div className="preview bg-ink px-5 py-16 text-paper sm:px-10 lg:px-16" aria-hidden="true">
-            <div className="mx-auto max-w-5xl"><ProjectPreview kind={project.preview} /></div>
+      <section {...sceneProps(scene)} className="scene">
+        <div className="scene-text">
+          <h1 className="display text-[clamp(2.3rem,5.4vw,5.6rem)] [overflow-wrap:anywhere]">{project.name}</h1>
+          <p className="mt-4 max-w-[40ch] text-lg leading-snug sm:text-xl">{project.summary}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            {demo && <a href={demo} className="btn btn-solid" target="_blank" rel="noopener noreferrer">Open it</a>}
+            {github && <a href={github} className="btn btn-line" target="_blank" rel="noopener noreferrer">Code</a>}
+            {extra.map((l) => <a key={l.href} href={l.href} className="btn btn-line" target="_blank" rel="noopener noreferrer">{l.label}</a>)}
           </div>
-        )
+        </div>
+      </section>
+
+      {(project.image || project.preview) && (
+        <section className="relative bg-aubergine px-4 py-20 text-jasmine sm:px-10 lg:px-16 lg:py-28" data-dark="">
+          {project.image ? (
+            <ProductWindow slug={slug} name={project.name} image={still} demo={demo} clip={!!demo} embed={embeddable.has(slug)} />
+          ) : (
+            <div className="mx-auto max-w-5xl" aria-hidden="true"><ProjectPreview kind={project.preview!} /></div>
+          )}
+          {embeddable.has(slug) && !project.image && <div className="mt-12"><ProductWindow slug={slug} name={project.name} image={still} demo={demo} clip embed /></div>}
+        </section>
       )}
 
-      {project.metrics && (
-        <dl className="flex flex-wrap gap-x-16 gap-y-8 px-5 pt-16 sm:px-10 lg:px-16">
-          {project.metrics.map((m) => (
-            <div key={m.label} className="flex flex-col-reverse">
-              <dt className="max-w-[24ch]">{m.label}</dt>
-              <dd className="display text-[clamp(2.4rem,5vw,4.5rem)]">
-                {m.prefix}
-                {m.value.toLocaleString("en-US", { minimumFractionDigits: m.decimals ?? 0, maximumFractionDigits: m.decimals ?? 0, useGrouping: m.value > 9999 || !!m.label.match(/polic|count/i) })}
-                {m.suffix}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {project.disclaimer && <p className="max-w-[70ch] px-5 pt-6 sm:px-10 lg:px-16">{project.disclaimer}</p>}
+      <section {...sceneProps({ shape: "dust", field: "#f3dce8", bead: "#8a6b8f", spark: "#8a6b8f" })} className="scene">
+        <div className="scene-text">
+          <h2 className="mb-4 text-2xl font-bold">The problem</h2>
+          <LitText text={project.problem} />
+        </div>
+      </section>
 
-      <div className="max-w-[1500px] space-y-16 px-5 py-20 sm:px-10 lg:px-16">
-        <Block title="The problem"><p>{project.problem}</p></Block>
-        <Block title="What I built"><p>{project.description}</p><p className="mt-5">{project.solution}</p></Block>
-        {project.architecture && (
-          <Block title="How it flows">
-            <ol className="space-y-3 border-l-4 pl-6" style={{ borderColor: project.accent }}>
-              {project.architecture.map((n) => (
-                <li key={n.label}><strong>{n.label}</strong><br />{n.detail.replaceAll(" · ", ", ")}</li>
-              ))}
-            </ol>
-          </Block>
+      <section {...sceneProps(scene)} data-yaw="0.8" className="scene">
+        <div className="scene-text">
+          <h2 className="mb-4 text-2xl font-bold">So I built this</h2>
+          <p className="max-w-[46ch] text-lg leading-snug lg:text-[1.55rem]">{project.solution}</p>
+        </div>
+      </section>
+
+      <Play slug={slug} name={project.name} spot={spot} scene={scene} />
+
+      {project.architecture && (
+        <PipelineScene nodes={project.architecture} colours={{ field: "#7fd6f7", bead: "#bfe9fa", spark: "#d6145f" }} />
+      )}
+
+      {guess && <GuessScene rounds={[guess]} title="Guess the score" colours={{ field: "#ffb81c", bead: "#ffdc85", spark: "#d6145f" }} />}
+
+      <section className="relative bg-jasmine px-5 py-24 sm:px-10 lg:px-16 lg:py-32">
+        {project.metrics && (
+          <dl className="mb-20 flex flex-wrap gap-x-16 gap-y-8">
+            {project.metrics.map((m) => (
+              <div key={m.label} className="flex flex-col-reverse">
+                <dt className="max-w-[24ch]">{m.label}</dt>
+                <dd className="display text-[clamp(2.6rem,6vw,5.5rem)]">
+                  {m.prefix}
+                  <Counter value={m.value} decimals={m.decimals} />
+                  {m.suffix}
+                </dd>
+              </div>
+            ))}
+          </dl>
         )}
-        <Block title="What it does">
-          <ul className="list-disc space-y-2 pl-5">{project.features.map((f) => <li key={f.label}>{f.label}</li>)}</ul>
-        </Block>
-        <Block title="What I learned">
-          <div className="space-y-5">{project.details.map((d) => <p key={d}>{d}</p>)}</div>
-        </Block>
-        <Block title="Built with"><p>{project.technologies.join(", ")}</p></Block>
-      </div>
+        {project.disclaimer && <p className="-mt-12 mb-20 max-w-[70ch]">{project.disclaimer}</p>}
 
-      <Link href={`/work/${next.slug}`} className="block px-5 py-16 sm:px-10 lg:px-16" style={{ backgroundColor: next.accent }}>
-        <span className="text-lg">Next project</span>
-        <span className="display mt-2 block text-[clamp(2.2rem,5.5vw,5rem)] underline-offset-8 hover:underline">{next.name}</span>
-      </Link>
+        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="self-start lg:sticky lg:top-28">
+            <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">What I learned</h2>
+            <p className="mt-6 max-w-[44ch] text-lg">Built with {project.technologies.join(", ")}.</p>
+          </div>
+          <ol className="stack">
+            {project.details.map((d, i) => (
+              <li key={d} style={{ backgroundColor: cards[i % cards.length], top: `calc(6rem + ${i * 0.9}rem)` }}>{d}</li>
+            ))}
+          </ol>
+        </div>
+
+        <h2 className="mt-24 text-2xl font-bold">Everything it does</h2>
+        <ul className="mt-4 grid gap-x-12 border-t-2 border-aubergine sm:grid-cols-2">
+          {project.features.map((f) => <li key={f.label} className="border-b border-aubergine/25 py-3 text-lg">{f.label}</li>)}
+        </ul>
+      </section>
+
+      <section {...sceneProps(projectScene(next))} className="scene scene-end">
+        <div className="scene-text">
+          <p className="text-xl font-semibold">Next project</p>
+          <h2 className="display mt-2 text-[clamp(2.3rem,5.4vw,5.6rem)] [overflow-wrap:anywhere]">{next.name}</h2>
+          <p className="mt-4 max-w-[38ch] text-lg leading-snug sm:text-xl">{next.subtitle}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href={`/work/${next.slug}`} className="btn btn-solid">Go there</Link>
+            <Link href="/#projects" className="btn btn-line">All projects</Link>
+          </div>
+        </div>
+      </section>
     </article>
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-4 lg:grid-cols-[1fr_2fr] lg:gap-16">
-      <h2 className="text-2xl font-bold">{title}</h2>
-      <div className="max-w-[65ch] text-lg leading-relaxed">{children}</div>
-    </section>
-  );
+function Play({ slug, name, spot, scene }: { slug: string; name: string; spot?: Spot; scene: Scene }) {
+  switch (slug) {
+    case "coverproof":
+      return <CiteScene scene={scene} />;
+    case "tracewise":
+      return <LogScene scene={scene} />;
+    case "stintcast":
+      return <RaceScene scene={scene} />;
+    case "demandfit":
+      return <DemandScene scene={scene} />;
+    case "aurora-odds":
+      return <ToyScene slug={slug} scene={scene} title="Start a storm" />;
+    case "sign-it-back":
+    case "air-control":
+      return <ToyScene slug="sign-it-back" scene={scene} title="Move the hand" />;
+    default:
+      return spot ? <SpotScene spot={spot} scene={scene} name={name} /> : null;
+  }
 }

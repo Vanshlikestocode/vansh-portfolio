@@ -1,7 +1,9 @@
-export type ShapeKind = "hand" | "vsign" | "letter" | "circuit" | "globe" | "sessions";
+import type React from "react";
+import type { Project } from "./projects";
 
 export interface Scene {
-  shape: ShapeKind;
+  /** A shape name from components/story/shapes.ts. */
+  shape: string;
   field: string;
   bead: string;
   spark: string;
@@ -77,3 +79,49 @@ export const leadScenes: LeadScene[] = [
     miss: "At that threshold it still misses about one failure in four.",
   },
 ];
+
+const shapes: Record<string, string> = {
+  whosasking: "hook",
+  precedent: "gavel",
+  "flyway-risk": "bird",
+  figuretwin: "twins",
+  shelfread: "books",
+  heatprint: "house",
+  proofspoon: "jar",
+  hazardclock: "clock",
+  demandfit: "lightning",
+  carbonslip: "ship",
+  tallyfete: "bunting",
+  queueless: "burger",
+  smg: "shield",
+  "ai-sre-agent": "pulse",
+  orbit: "orbit",
+  craft: "mic",
+  "air-control": "one",
+  algoguard: "candles",
+  finguard: "bubble",
+  "ai-resume-analyzer": "resume",
+  "customer-churn-prediction": "people",
+  "student-performance-analysis": "cap",
+  "sales-data-dashboard": "bars",
+  "portfolio-v1": "window",
+};
+const beads = ["#3a0d3f", "#7a123f", "#0a4a4a", "#2e1a7a"];
+
+/** Every project has its own sculpture and colours. */
+export function projectScene(p: Project): Scene {
+  const lead = leadScenes.find((s) => s.slug === p.slug);
+  if (lead) return lead;
+  const order = Object.keys(shapes).indexOf(p.slug);
+  return { shape: shapes[p.slug] ?? "hand", field: p.accent, bead: beads[(order + beads.length) % beads.length], spark: "#fff6fa" };
+}
+
+/** Attributes the bead canvas reads from a section. */
+export const sceneProps = (s: Scene) => ({
+  "data-scene": "",
+  "data-shape": s.shape,
+  "data-field": s.field,
+  "data-bead": s.bead,
+  "data-spark": s.spark,
+  style: { "--field": s.field } as React.CSSProperties,
+});

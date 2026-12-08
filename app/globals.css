@@ -131,7 +131,8 @@
   position: relative;
   min-height: 135svh;
 }
-#contact.scene {
+#contact.scene,
+.scene-end.scene {
   min-height: 100svh;
 }
 .scene-text {
@@ -150,13 +151,218 @@
     padding: 6rem 0 4rem 4rem;
   }
 }
-html:not([data-nogl]) .nogl-only {
-  display: none;
-}
-
 /* Until the canvas paints, and where WebGL is missing. */
 body:has([data-scene]) {
   background: var(--color-marigold);
+}
+
+html[data-nogl] .scene {
+  background: var(--field);
+}
+.scene {
+  touch-action: pan-y;
+}
+html[data-dragging],
+html[data-dragging] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* Scene text arrives line by line. Without the canvas it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-beads] .scene-text > * {
+    transition:
+      opacity 0.5s var(--ease-expo),
+      transform 0.8s var(--ease-expo);
+  }
+  html[data-beads] .scene:not([data-in]) .scene-text > *:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+  .scene-text > :nth-child(2) { transition-delay: 0.07s !important; }
+  .scene-text > :nth-child(3) { transition-delay: 0.14s !important; }
+  .scene-text > :nth-child(4) { transition-delay: 0.21s !important; }
+  .scene-text > :nth-child(5) { transition-delay: 0.28s !important; }
+}
+
+.chip {
+  min-height: 2.75rem;
+  padding: 0.15rem 0.95rem 0;
+  border: 2px solid var(--color-aubergine);
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.chip:hover {
+  background: rgb(255 246 250 / 0.6);
+}
+.chip:active {
+  transform: scale(0.95);
+}
+.chip[aria-pressed="true"] {
+  background: var(--color-aubergine);
+  color: var(--color-jasmine);
+}
+.btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.slider {
+  appearance: none;
+  width: 100%;
+  max-width: 26rem;
+  height: 2.75rem;
+  background: linear-gradient(var(--color-aubergine), var(--color-aubergine)) center / 100% 4px no-repeat;
+  cursor: grab;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff7fb0, #d6145f 55%, #8a0b3c);
+}
+.slider::-moz-range-thumb {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff7fb0, #d6145f 55%, #8a0b3c);
+}
+
+.step {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0 0.35rem 1rem;
+  border-left: 5px solid rgb(43 10 48 / 0.25);
+  text-align: left;
+  transition: border-color 0.3s;
+}
+.step[aria-current] {
+  border-color: #d6145f;
+}
+.step-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s var(--ease-expo);
+}
+.step-detail > span {
+  overflow: hidden;
+}
+.step[aria-current] .step-detail {
+  grid-template-rows: 1fr;
+}
+
+.spot {
+  font-size: 1.125rem;
+}
+.spot[data-result="right"] {
+  background: var(--color-aubergine);
+  color: var(--color-jasmine);
+}
+.spot[data-result="wrong"] {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* Notes pile up as you scroll. */
+.stack li {
+  position: sticky;
+  display: flex;
+  align-items: center;
+  min-height: 15rem;
+  margin-bottom: 1.5rem;
+  padding: 2rem;
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 -0.5rem 2rem rgb(43 10 48 / 0.12);
+}
+@media (min-width: 640px) {
+  .stack li {
+    padding: 3rem;
+  }
+}
+[data-dark] .btn {
+  border-color: var(--color-jasmine);
+  color: var(--color-jasmine);
+}
+[data-dark] .btn-solid,
+[data-dark] .btn:hover {
+  background: var(--color-jasmine);
+  color: var(--color-aubergine);
+}
+
+.reel {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 2.5rem max(0px, calc(50% - min(40vw, 360px)));
+  cursor: grab;
+}
+.reel[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+.reel li {
+  flex: 0 0 min(80vw, 720px);
+  scroll-snap-align: center;
+}
+.reel-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 960 / 532;
+  overflow: hidden;
+  will-change: transform;
+  user-select: none;
+}
+.reel-tile > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+.row {
+  display: grid;
+  gap: 0 2rem;
+  padding: 1rem 0;
+  background: linear-gradient(var(--c), var(--c)) left / 0% 100% no-repeat;
+  transition: background-size 0.35s var(--ease-expo), padding 0.35s var(--ease-expo);
+}
+.row:hover,
+.row:focus-visible {
+  background-size: 100% 100%;
+  padding-left: 1rem;
+}
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 2fr 3fr;
+    align-items: baseline;
+  }
+}
+
+.ball {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--c), white 55%), var(--c) 45%, color-mix(in oklab, var(--c), black 18%));
+  color: var(--color-aubergine);
+  font-weight: 700;
+  line-height: 1.05;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.ball[aria-pressed="true"] {
+  outline: 4px solid var(--color-jasmine);
 }
 
 @keyframes travel-x {

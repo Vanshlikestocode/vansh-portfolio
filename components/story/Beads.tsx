@@ -1,31 +1,40 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import type { Scene } from "@/data/scenes";
 import type * as Shapes from "./shapes";
 
 const VERT = `#version 300 es
 in vec4 a; in vec4 b; in float s;
 uniform float T, time, aspect, scale, size, burst, shadow, force;
-uniform vec2 off, ptr, hit, rot;
+uniform vec2 off, ptr, hit, rot, level;
+uniform float cars[6], chaos, bob;
 out float vz; out float vw; out float vf;
+float spk(float w, float lv){
+  if(w>5.5) return 1.;
+  if(w>3.5) return step((w-4.)*100.+.01, lv);
+  if(w>1.5){ float m=0.; for(int i=0;i<6;i++){ float d=abs(fract(w-2.-cars[i]+.5)-.5); m=max(m, 1.-smoothstep(.009,.013,d)); } return m; }
+  return step(.5,w);
+}
+vec3 place(vec4 v, float lv){
+  if(v.w<5.5) return v.xyz;
+  float lon=atan(v.x,v.z), lat=radians(66.5-2.*lv+2.5*sin(lon*9.+time*.5)+4.*cos(lon+1.2)), r=1.03+(v.w-6.)*(1.+lv*.09);
+  return r*vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
+}
 void main(){
   float k = smoothstep(s*.4, s*.4+.6, T);
-  vec3 p = mix(a.xyz, b.xyz, k);
+  vec3 p = mix(place(a,level.x), place(b,level.y), k);
   float m = sin(k*3.14159);
-  p += m*.5*vec3(sin(s*91.), cos(s*57.), sin(s*133.));
+  p += m*chaos*vec3(sin(s*91.), cos(s*57.), sin(s*133.));
   p += .006*vec3(sin(time*1.3+s*40.), cos(time*1.1+s*70.), 0.);
-  vec3 ws = vec3(a.w, b.w, 0.);
-  vec2 run = fract(vec2(a.w, b.w) - time*.07);
-  vec2 sp = mix(step(.5, ws.xy), smoothstep(.93, .99, run) + smoothstep(.43,.49,run)*step(run,vec2(.5)), step(1.5, ws.xy));
-  vw = mix(sp.x, sp.y, k);
+  vw = mix(spk(a.w,level.x), spk(b.w,level.y), k);
   vf = mix(step(a.w,-.5), step(b.w,-.5), k);
   float cy=cos(rot.x), sy=sin(rot.x), cx=cos(rot.y), sx=sin(rot.y);
   p.xz = mat2(cy,-sy,sy,cy)*p.xz;
   p.yz = mat2(cx,sx,-sx,cx)*p.yz;
   p *= scale;
   float per = 3.6/(3.6-p.z);
-  vec2 q = p.xy*per + off;
+  vec2 q = p.xy*per + off; q.y += bob;
   vec2 d = q-ptr; float l = length(d)+1e-4;
   q += d/l*smoothstep(.36,0.,l)*.2*force;
   d = q-hit; l = length(d)+1e-4;
@@ -58,41 +67,56 @@ const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mix3 = (a: number[], b: number[], t: number) => a.map((v, i) => mix(v, b[i], t));
 
+type Engine = { rescan: () => void; stop: () => void };
+
 /**
- * The bead canvas, fixed behind the page. Sections marked `data-scene` line up
- * with `scenes`; scrolling from one to the next re-forms the beads. Opaque
- * sections simply cover it.
+ * The bead canvas. It lives in the root layout, so the same beads carry over
+ * from page to page. Each `data-scene` section says what to draw through its
+ * data attributes (shape, field, bead, spark, level, cars, bob); changing one
+ * re-forms the beads. Opaque sections simply cover the canvas.
  */
-export function Beads({ scenes }: { scenes: Scene[] }) {
+export function Beads() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<Engine | null>(null);
+  const pathname = usePathname();
 
   useEffect(() => {
-    const canvas = ref.current!;
-    let stop = () => {};
     let dead = false;
     // Geometry loads after first paint; the text is readable without it.
     import("./shapes").then((shapes) => {
-      if (dead) return;
-      const end = start(canvas, scenes, shapes);
-      if (end) stop = end;
-      else document.documentElement.dataset.nogl = "";
+      if (dead || !ref.current) return;
+      engine.current = start(ref.current, shapes);
+      document.documentElement.dataset[engine.current ? "beads" : "nogl"] = "";
     });
     return () => {
       dead = true;
-      stop();
+      engine.current?.stop();
     };
-  }, [scenes]);
+  }, []);
 
-  return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 h-[100lvh] w-full"
-    />
-  );
+  useEffect(() => engine.current?.rescan(), [pathname]);
+
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-[100lvh] w-full" />;
 }
 
-function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes) {
+interface Look {
+  shape: string;
+  field: number[];
+  bead: number[];
+  spark: number[];
+}
+interface SceneState {
+  el: HTMLElement;
+  look: Look;
+  /** Turned from its usual pose by this much (data-yaw). */
+  yaw: number;
+  /** Shape being left behind after a data-shape change, and when that began. */
+  prev: string;
+  since: number;
+  level: number;
+}
+
+function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
   if (!gl) return null;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -114,9 +138,10 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
   gl.useProgram(prog);
   const u = (name: string) => gl.getUniformLocation(prog, name);
   const U = Object.fromEntries(
-    ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark"].map((k) => [k, u(k)]),
+    ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "bob"].map((k) => [k, u(k)]),
   );
 
+  const CARS = gl.getUniformLocation(prog, "cars");
   const N = window.innerWidth < 768 ? 5500 : 10000;
   const vbo = (d: Float32Array) => {
     const buf = gl.createBuffer();
@@ -125,7 +150,10 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
     return buf;
   };
   const bufs = new Map<string, WebGLBuffer | null>();
-  for (const s of scenes) if (!bufs.has(s.shape)) bufs.set(s.shape, vbo(shapes.makeShape(s.shape, N)));
+  const bufOf = (shape: string) => {
+    if (!bufs.has(shape)) bufs.set(shape, vbo(shapes.makeShape(shape, N)));
+    return bufs.get(shape)!;
+  };
   const seeds = vbo(Float32Array.from({ length: N }, (_, i) => (i * 0.61803) % 1));
   const bind = (name: string, buf: WebGLBuffer | null, size: number) => {
     const loc = gl.getAttribLocation(prog, name);
@@ -136,8 +164,29 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
   bind("s", seeds, 1);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-  const sections = [...document.querySelectorAll<HTMLElement>("[data-scene]")];
-  const colours = scenes.map((s) => ({ field: rgb(s.field), bead: rgb(s.bead), spark: rgb(s.spark) }));
+  const lookOf = (el: HTMLElement): Look => ({
+    shape: el.dataset.shape!,
+    field: rgb(el.dataset.field!),
+    bead: rgb(el.dataset.bead!),
+    spark: rgb(el.dataset.spark!),
+  });
+  let scenes: SceneState[] = [];
+  /** What the beads were before this page: they fly from there into the new scene. */
+  let carry: { look: Look; at: number } | null = null;
+  let seen: Look | null = null;
+  const rescan = () => {
+    scenes = [...document.querySelectorAll<HTMLElement>("[data-scene]")].map((el) => {
+      const look = lookOf(el);
+      return { el, look, prev: look.shape, since: -1e9, level: 0, yaw: Number(el.dataset.yaw ?? 0) };
+    });
+    if (scenes.length) {
+      carry = { look: seen ?? { ...scenes[0].look, shape: "dust" }, at: performance.now() };
+      for (const s of scenes) bufOf(s.look.shape);
+    }
+    shown = -1;
+    spinX = spinY = velX = velY = 0;
+    wake();
+  };
 
   let W = 1, H = 1, dpr = 1;
   const resize = () => {
@@ -155,25 +204,56 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
   let ptr: [number, number] = [9, 9];
   let hit: [number, number] = [0, 0];
   let hitAt = -1e9;
-  window.addEventListener("pointermove", (e) => { target = toScene(e); if (ptr[0] > 8) ptr = target; wake(); }, on);
+  let drag: { x: number; y: number; far: number } | null = null;
+  let spinX = 0, spinY = 0, velX = 0, velY = 0;
+  const free = (t: EventTarget | null) => {
+    const el = t as Element;
+    return !!el.closest?.("[data-scene]") && !el.closest("a,button,input,select,label,textarea,[data-nodrag]");
+  };
+  window.addEventListener("pointerdown", (e) => {
+    if (!free(e.target) || still.matches || e.button) return;
+    drag = { x: e.clientX, y: e.clientY, far: 0 };
+    velX = velY = 0;
+    if (e.pointerType === "mouse" && wide()) document.documentElement.dataset.dragging = "";
+  }, on);
+  window.addEventListener("pointermove", (e) => {
+    target = toScene(e);
+    if (ptr[0] > 8) ptr = target;
+    if (drag) {
+      velX = (e.clientX - drag.x) * 0.006;
+      velY = e.pointerType === "mouse" ? (e.clientY - drag.y) * 0.004 : 0;
+      spinX += velX;
+      spinY = Math.max(-0.9, Math.min(0.9, spinY + velY));
+      drag = { x: e.clientX, y: e.clientY, far: drag.far + Math.abs(velX) + Math.abs(velY) };
+    }
+    wake();
+  }, on);
+  let dragged = false;
+  const release = (e: PointerEvent) => {
+    dragged = !!drag && drag.far > 0.06;
+    drag = null;
+    delete document.documentElement.dataset.dragging;
+    if (e.pointerType !== "mouse") target = ptr = [9, 9];
+  };
+  window.addEventListener("pointerup", release, on);
+  window.addEventListener("pointercancel", release, on);
   document.documentElement.addEventListener("pointerleave", () => { target = ptr = [9, 9]; }, on);
-  window.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") target = ptr = [9, 9]; }, on);
-  window.addEventListener("pointercancel", () => { target = ptr = [9, 9]; }, on);
-  window.addEventListener("click", (e) => {
+  const burst = (at: [number, number]) => {
     if (still.matches) return;
-    const el = e.target as Element;
-    if (el.closest("a")) return;
-    const five = el.closest("[data-five]");
-    if (!five && !el.closest("[data-scene]")) return;
-    hit = five ? centre() : toScene(e as PointerEvent);
+    hit = at;
     hitAt = performance.now();
     wake();
+  };
+  window.addEventListener("beads:burst", () => burst(centre()), on);
+  window.addEventListener("click", (e) => {
+    if (!dragged && free(e.target)) burst(toScene(e as PointerEvent));
   }, on);
 
   const wide = () => W >= 1024;
-  const centre = (): [number, number] => (wide() ? [(W / H) * 0.49, -0.06] : [0, 1 - (band()[0] + band()[1]) / H]);
+  // html[data-portrait] centres the beads, for taking stills of them.
+  const centre = (): [number, number] => "portrait" in document.documentElement.dataset ? [0, 0] : (wide() ? [(W / H) * 0.49, -0.06] : [0, 1 - (band()[0] + band()[1]) / H]);
   /** On phones, the pixels between the menu and the text. */
-  const band = () => [70, Math.max(window.innerHeight - 440, 235)];
+  const band = () => [70, Math.max(window.innerHeight - 475, 235)];
 
   let shown = -1;
   let raf = 0;
@@ -185,52 +265,112 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
     const vh = window.innerHeight;
     let pos = 0;
     let visible = false;
-    sections.forEach((el, i) => {
+    scenes.forEach(({ el }, i) => {
       const r = el.getBoundingClientRect();
       if (r.top < vh && r.bottom > 0) visible = true;
       if (i) {
         const t = Math.min(1, Math.max(0, (0.95 - r.top / vh) / 0.85));
         if (t > 0) pos = i - 1 + t;
       }
+      // Text animates in once its scene has arrived.
+      const there = r.top < vh * 0.62;
+      if (there !== "in" in el.dataset) {
+        if (there) el.dataset.in = "";
+        else delete el.dataset.in;
+      }
     });
     return visible ? pos : null;
+  };
+
+  const carPos = new Float32Array(6);
+  let lead = 0;
+  let gaps = [0, 1, 2, 3, 4, 5].map((i) => i * 0.075);
+  const driveCars = (mode: string | undefined, now: number, dt: number) => {
+    lead += dt * 0.00007 * (mode === "safety" ? 0.35 : mode === "rain" ? 0.65 : 1);
+    gaps = gaps.map((g, i) => {
+      const wobble = Math.sin(now * 0.0007 + i * 2.1) * (mode === "rain" ? 0.05 : 0.018);
+      return mix(g, i * (mode === "safety" ? 0.03 : mode === "rain" ? 0.11 : 0.075) + (mode === "safety" ? 0 : wobble), 1 - Math.exp(-dt / 900));
+    });
+    gaps.forEach((g, i) => { carPos[i] = (((lead - g) % 1) + 1) % 1; });
   };
 
   const draw = (now: number) => {
     raf = 0;
     const dt = Math.min(50, now - last || 16);
     last = now;
+    if (!scenes.length || document.hidden) return;
     const pos = position();
-    if (pos === null || document.hidden) return;
+    if (pos === null) return;
     const quiet = still.matches;
     if (shown < 0 || quiet || Math.abs(pos - shown) > 1.5) shown = quiet ? Math.round(pos) : pos;
     else shown = mix(shown, pos, 1 - Math.exp(-dt / 110));
-    const i = Math.min(scenes.length - 1, Math.floor(shown));
-    const j = Math.min(scenes.length - 1, i + 1);
-    const t = shown - i;
+    const at = Math.min(scenes.length - 1, Math.floor(shown));
+    const i = scenes[at];
+    const j = scenes[Math.min(scenes.length - 1, at + 1)];
+    const near = scenes[Math.min(scenes.length - 1, Math.round(shown))];
+
+    // Pick up whatever the page changed.
+    for (const s of [i, j]) {
+      const look = lookOf(s.el);
+      if (look.shape !== s.look.shape) {
+        s.prev = s.look.shape;
+        s.since = now;
+      }
+      s.look = look;
+      const lv = Number(s.el.dataset.level ?? 0);
+      s.level = quiet ? lv : mix(s.level, lv, 1 - Math.exp(-dt / 160));
+    }
+
     const ease = 1 - Math.exp(-dt / 90);
     if (target[0] < 8) ptr = [mix(ptr[0], target[0], ease), mix(ptr[1], target[1], ease)];
     const active = target[0] < 8 && !quiet;
     rx = mix(rx, active ? ptr[0] * 0.14 : 0, ease);
     ry = mix(ry, active ? -ptr[1] * 0.12 : 0, ease);
+    if (!drag) {
+      spinX += velX;
+      velX *= Math.exp(-dt / 400);
+      spinY *= Math.exp(-dt / 700);
+      velY = 0;
+      // Drift back to the pose the scene was composed for.
+      const home = Math.round(spinX / (Math.PI * 2)) * Math.PI * 2;
+      if (Math.abs(velX) < 0.004) spinX = mix(spinX, home, 1 - Math.exp(-dt / 1800));
+    }
 
-    const spin = (s: Scene) => {
-      const [yaw, pitch, scale] = shapes.pose[s.shape];
-      return [yaw + (s.shape === "globe" && !quiet ? now * 0.00012 : 0), pitch, scale];
+    let A = i.look, B = j.look, t = shown - at, lvA = i.level, lvB = j.level, chaos = 0.5;
+    const age = (now - near.since) / 750;
+    const swap = carry ? (now - carry.at) / 1300 : 1;
+    if (carry && swap < 1 && !quiet) {
+      A = carry.look;
+      B = near.look;
+      lvA = lvB = near.level;
+      t = swap * swap * (3 - 2 * swap);
+    } else if (age < 1 && !quiet) {
+      A = { ...near.look, shape: near.prev };
+      B = near.look;
+      lvA = lvB = near.level;
+      t = age * age * (3 - 2 * age);
+      chaos = 0.12;
+    }
+    seen = t > 0.5 ? B : A;
+
+    const spin = (l: Look, extra: number) => {
+      const [yaw, pitch, scale] = shapes.poseOf(l.shape);
+      return [yaw + extra + (l.shape === "globe" && !quiet ? now * 0.00012 : 0), pitch, scale];
     };
-    const p = mix3(spin(scenes[i]), spin(scenes[j]), t * t * (3 - 2 * t));
+    const p = mix3(spin(A, A === i.look ? i.yaw : near.yaw), spin(B, B === j.look ? j.yaw : near.yaw), t * t * (3 - 2 * t));
     const c = centre();
     const fit = wide() ? Math.min(1, (W / H) * 0.6) : Math.min((W / H) * 0.92, ((band()[1] - band()[0]) / H) * 1.08);
     // Colours swap quickly: the halfway mix of two fields is mud.
     const c01 = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
     const tint = c01 * c01 * (3 - 2 * c01);
-    const field = mix3(colours[i].field, colours[j].field, tint);
+    const field = mix3(A.field, B.field, tint);
     const x = (now - hitAt) / 170;
+    driveCars(near.el.dataset.cars, now, quiet ? 0 : dt);
 
     gl.clearColor(field[0], field[1], field[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    bind("a", bufs.get(scenes[i].shape)!, 4);
-    bind("b", bufs.get(scenes[j].shape)!, 4);
+    bind("a", bufOf(A.shape), 4);
+    bind("b", bufOf(B.shape), 4);
     gl.uniform1f(U.T, t);
     gl.uniform1f(U.time, quiet ? 0 : (now / 1000) % 1000);
     gl.uniform1f(U.aspect, W / H);
@@ -238,13 +378,17 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
     gl.uniform1f(U.size, 0.034 * Math.sqrt(10000 / N) * p[2] * fit * (H / 2) * dpr);
     gl.uniform1f(U.burst, x < 14 ? 1.3 * x * Math.exp(1 - x) : 0);
     gl.uniform1f(U.force, quiet ? 0 : 1);
+    gl.uniform1f(U.chaos, chaos);
+    gl.uniform1f(U.bob, near.el.dataset.bob && !quiet ? Math.abs(Math.sin(now * 0.011)) * 0.16 * fit : 0);
+    gl.uniform1fv(CARS, carPos);
+    gl.uniform2f(U.level, lvA, lvB);
     gl.uniform2f(U.off, c[0], c[1]);
-    gl.uniform2f(U.ptr, ptr[0], ptr[1]);
+    gl.uniform2f(U.ptr, drag ? 9 : ptr[0], ptr[1]);
     gl.uniform2f(U.hit, hit[0], hit[1]);
-    gl.uniform2f(U.rot, p[0] + rx, p[1] + ry);
+    gl.uniform2f(U.rot, p[0] + rx + spinX, p[1] + ry + spinY);
     gl.uniform3fv(U.field, field);
-    gl.uniform3fv(U.bead, mix3(colours[i].bead, colours[j].bead, tint));
-    gl.uniform3fv(U.spark, mix3(colours[i].spark, colours[j].spark, tint));
+    gl.uniform3fv(U.bead, mix3(A.bead, B.bead, tint));
+    gl.uniform3fv(U.spark, mix3(A.spark, B.spark, tint));
 
     gl.uniform1f(U.shadow, 1);
     gl.disable(gl.DEPTH_TEST);
@@ -259,6 +403,9 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
 
     if (!quiet) wake();
   };
+  // Reduced motion draws on demand, so watch for scenes changing under it.
+  const watch = new MutationObserver(() => wake());
+  watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-shape", "data-level"] });
   const wake = () => {
     if (!raf) raf = requestAnimationFrame(draw);
   };
@@ -269,11 +416,14 @@ function start(canvas: HTMLCanvasElement, scenes: Scene[], shapes: typeof Shapes
   still.addEventListener("change", wake, on);
   canvas.addEventListener("webglcontextlost", () => { document.documentElement.dataset.nogl = ""; }, on);
   resize();
+  rescan();
 
-  return () => {
+  const stop = () => {
     ac.abort();
+    watch.disconnect();
     cancelAnimationFrame(raf);
     for (const b of [...bufs.values(), seeds]) gl.deleteBuffer(b);
     gl.deleteProgram(prog);
   };
+  return { rescan, stop };
 }

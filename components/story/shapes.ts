@@ -1,10 +1,11 @@
-import type { ShapeKind } from "@/data/scenes";
 import data from "@/data/shapes.json";
 import { seeded } from "@/lib/utils";
+import { sculpt, sculptures } from "./sculptures";
 
 /*
  * Each shape is N beads of [x, y, z, w] inside roughly a unit sphere.
- * w: -1 = faint, 0 = bead colour, 1 = spark colour, 2..3 = position on a loop the spark runs round.
+ * w: -1 = faint, 0 = bead colour, 1 = spark colour, 2..3 = position on a loop the cars run round,
+ * 4..5 = lit once the scene's level passes (w-4)*100, 6+ = aurora curtain (height = w-6).
  */
 type V3 = [number, number, number];
 type Put = (x: number, y: number, z: number, w?: number) => void;
@@ -40,31 +41,34 @@ function joints(f: Finger): V3[] {
   return pts;
 }
 
-/** Same sampling in both poses, so one hand bends into the other bead by bead. */
-function hand(n: number, v: boolean) {
+/** Same sampling in every pose, so one hand bends into another bead by bead. `up` is index to little finger. */
+function hand(n: number, up: boolean[], thumb: boolean) {
   const straight = [0.06, 0.06, 0.06];
   const fist = [1.5, 1.5, 0.9];
-  const fingers = [
-    { base: [-0.3, 0.06, 0], len: [0.36, 0.24, 0.17], splay: v ? -0.24 : -0.2, curl: straight, r: 0.105 },
-    { base: [-0.1, 0.12, 0], len: [0.4, 0.27, 0.18], splay: v ? 0.17 : -0.04, curl: straight, r: 0.11 },
-    { base: [0.11, 0.1, 0], len: [0.36, 0.25, 0.17], splay: v ? 0.05 : 0.11, curl: v ? fist : straight, r: 0.104 },
-    { base: [0.3, 0.02, 0], len: [0.27, 0.18, 0.14], splay: v ? 0.08 : 0.28, curl: v ? fist : straight, r: 0.09 },
-    v
-      ? { base: [-0.32, -0.5, 0.06], len: [0.3, 0.26, 0.2], splay: 0.75, curl: [0.75, -0.35, -0.4], r: 0.115 }
-      : { base: [-0.3, -0.5, 0.04], len: [0.3, 0.24, 0.18], splay: -0.85, curl: [0.25, 0, 0], r: 0.115 },
-  ] as Finger[];
+  const open = up.every(Boolean);
+  const v = up[1] && !up[2];
+  const splay = open ? [-0.2, -0.04, 0.11, 0.28] : v ? [-0.24, 0.17, 0.05, 0.08] : [-0.14, 0, 0.1, 0.16];
+  const base: V3[] = [[-0.3, 0.06, 0], [-0.1, 0.12, 0], [0.11, 0.1, 0], [0.3, 0.02, 0]];
+  const len = [[0.36, 0.24, 0.17], [0.4, 0.27, 0.18], [0.36, 0.25, 0.17], [0.27, 0.18, 0.14]];
+  const r = [0.105, 0.11, 0.104, 0.09];
+  const fingers: Finger[] = base.map((b, k) => ({ base: b, len: len[k], splay: splay[k], curl: up[k] ? straight : fist, r: r[k] }));
+  fingers.push(
+    thumb
+      ? { base: [-0.3, -0.5, 0.04], len: [0.3, 0.24, 0.18], splay: -0.85, curl: [0.25, 0, 0], r: 0.115 }
+      : { base: [-0.32, -0.5, 0.06], len: [0.3, 0.26, 0.2], splay: 0.75, curl: [0.75, -0.35, -0.4], r: 0.115 },
+  );
   const chains = fingers.map(joints);
   return build(n, (i, put, rnd) => {
     const pick = i / n;
     const a = rnd() * TAU;
     const t = rnd();
-    if (pick < 0.12) return put(Math.cos(a) * 0.23, -0.78 - t * 0.42, Math.sin(a) * 0.15);
+    if (pick < 0.12) return put(Math.cos(a) * 0.26, -0.78 - t * 0.42, Math.sin(a) * 0.15);
     if (pick < 0.42) {
       // Palm: a soft cushion, sampled evenly across its front and back.
       const x = Math.sign(Math.cos(a)) * rnd();
       const y = t * 2 - 1;
       const bulge = Math.sqrt(Math.max(0, (1 - x ** 6) * (1 - y ** 6)));
-      const taper = 0.86 + 0.14 * y;
+      const taper = 0.83 + 0.17 * y;
       return put(x * 0.41 * taper, -0.36 + y * 0.5, Math.sign(Math.sin(a)) * (0.03 + 0.13 * bulge));
     }
     const fi = Math.min(4, Math.floor(((pick - 0.42) / 0.58) * 5));
@@ -99,11 +103,10 @@ function hand(n: number, v: boolean) {
   });
 }
 
-function letter(n: number) {
+function letter(n: number, STRUCK: number) {
   const W = 0.78;
   const H = 1.08;
   const LINES = 12;
-  const STRUCK = 7;
   const wave = (x: number, y: number) => 0.1 * Math.sin(x * 2.2 + y);
   const lay = seeded(21);
   // Words per line as [start, end] along the line.
@@ -126,7 +129,7 @@ function letter(n: number) {
       const y = side < W ? sg * H : ((side - W) / H) * 2 * H - H;
       return put(x, y, wave(x, y) + (rnd() - 0.5) * 0.04);
     }
-    const strike = i / n > 0.965;
+    const strike = STRUCK >= 0 && i / n > 0.965;
     const l = strike ? STRUCK : Math.floor(rnd() * LINES);
     const w = words[l][Math.floor(rnd() * words[l].length)];
     const struck = l === STRUCK;
@@ -170,10 +173,9 @@ function globe(n: number) {
   };
   return build(n, (i, put, rnd) => {
     if (i / n < 0.2) {
-      // The auroral oval: a folded curtain round the magnetic pole.
-      const lon = rnd() * 360;
-      const lat = 68 + 3 * Math.sin((lon * Math.PI) / 36) + 5 * Math.cos(((lon + 70) * Math.PI) / 180);
-      return put(...at(lon, lat, 1.03 + rnd() ** 2 * 0.17), 1);
+      // The auroral oval. The shader sets its latitude from the scene's level (Kp).
+      const a = rnd() * TAU;
+      return put(Math.sin(a), 0, Math.cos(a), 6 + rnd() ** 2 * 0.16);
     }
     if (i / n > 0.72) return put(...at(rnd() * 360, (Math.asin(rnd() * 2 - 1) * 180) / Math.PI, 0.97), -1);
     const k = Math.floor(rnd() * count);
@@ -181,44 +183,109 @@ function globe(n: number) {
   });
 }
 
-function sessions(n: number) {
+function sessions(n: number, ODD: number, at: number) {
   const ROWS = 17;
-  const ODD = 10;
   return build(n, (i, put, rnd) => {
     const row = i % ROWS;
     const z = (row / (ROWS - 1)) * 2 - 1;
     const odd = row === ODD;
     // The odd session spikes, then simply stops.
-    const x = odd ? -1.25 + rnd() * 1.75 : (rnd() * 2 - 1) * 1.25;
+    const x = odd ? -1.25 + rnd() * (at + 1.49) : (rnd() * 2 - 1) * 1.25;
     let y = 0.09 * Math.sin(x * 5 + row * 1.7) * Math.sin(x * 2.3 - row) + 0.13 * Math.exp(-(((x + 0.5) / 0.16) ** 2));
-    if (odd) y += 1.05 * Math.exp(-(((x - 0.26) / 0.1) ** 2));
+    if (odd) y += 1.05 * Math.exp(-(((x - at) / 0.1) ** 2));
     put(x, y - 0.3 + (rnd() - 0.5) * 0.035, z + (rnd() - 0.5) * 0.02, odd ? 1 : 0);
   });
 }
 
-export function makeShape(kind: ShapeKind, n: number): Float32Array {
+/** A 10 by 10 grid of balls, lit one by one by the scene's level. */
+function grid(n: number) {
+  return build(n, (i, put, rnd) => {
+    const k = i % 100;
+    const a = rnd() * TAU;
+    const c = rnd() * 2 - 1;
+    const r = Math.sqrt(1 - c * c) * 0.088;
+    put(((k % 10) - 4.5) * 0.205 + Math.cos(a) * r, (4.5 - Math.floor(k / 10)) * 0.205 + c * 0.088, Math.sin(a) * r, 4 + k / 100);
+  });
+}
+
+/** k beads threaded on a string, lit in turn by the scene's level. */
+function chain(n: number, k: number) {
+  const R = Math.min(0.25, 0.82 / k);
+  const pos = (t: number): V3 => [Math.sin(t * Math.PI * 2.2) * 0.34, 0.95 - t * 1.9, Math.cos(t * Math.PI * 2.2) * 0.25];
+  return build(n, (i, put, rnd) => {
+    if (i / n < 0.12) {
+      const p = pos(rnd());
+      const j = () => (rnd() - 0.5) * 0.03;
+      return put(p[0] + j(), p[1] + j(), p[2] + j());
+    }
+    const m = i % k;
+    const p = pos(k > 1 ? m / (k - 1) : 0.5);
+    const a = rnd() * TAU;
+    const c = rnd() * 2 - 1;
+    const r = Math.sqrt(1 - c * c) * R;
+    put(p[0] + Math.cos(a) * r, p[1] + c * R, p[2] + Math.sin(a) * r, 4 + m / k);
+  });
+}
+
+function dust(n: number) {
+  return build(n, (_, put, rnd) => {
+    const a = rnd() * TAU;
+    const r = Math.min(1.5, Math.sqrt(-Math.log(1 - rnd())) * 0.75);
+    put(Math.cos(a) * r * 0.86, Math.sin(a) * r * 1.15, (rnd() - 0.5) * 1.2);
+  });
+}
+
+/** A shape name, optionally with numbers after it: "globe", "letter:7", "chain:5". */
+export function makeShape(name: string, n: number): Float32Array {
+  const [kind, args = ""] = name.split(":");
+  const [x, y] = args.split(",").map(Number);
   switch (kind) {
-    case "hand":
-      return hand(n, false);
+    case "fist":
+      return hand(n, [false, false, false, false], false);
+    case "one":
+      return hand(n, [true, false, false, false], false);
     case "vsign":
-      return hand(n, true);
+      return hand(n, [true, true, false, false], false);
+    case "three":
+      return hand(n, [true, true, true, false], false);
+    case "four":
+      return hand(n, [true, true, true, true], false);
     case "letter":
-      return letter(n);
+      return letter(n, args ? x : 7);
     case "circuit":
       return circuit(n);
     case "globe":
       return globe(n);
     case "sessions":
-      return sessions(n);
+      return sessions(n, args ? x : 10, args ? y : 0.26);
+    case "grid":
+      return grid(n);
+    case "chain":
+      return chain(n, x);
+    case "dust":
+      return dust(n);
+    default:
+      return sculptures[kind] ? sculpt(sculptures[kind], n) : hand(n, [true, true, true, true], true);
   }
 }
 
 /** Resting [yaw, pitch, scale] for each shape. */
-export const pose: Record<ShapeKind, [number, number, number]> = {
+const poses: Record<string, [number, number, number]> = {
   hand: [-0.35, 0.05, 0.82],
+  fist: [-0.3, 0.05, 0.9],
+  one: [-0.25, 0.05, 0.8],
   vsign: [-0.25, 0.05, 0.78],
+  three: [-0.25, 0.05, 0.78],
+  four: [-0.25, 0.05, 0.78],
   letter: [-0.5, 0.12, 0.76],
   circuit: [-0.1, -0.32, 0.6],
   globe: [0.3, 0.75, 0.68],
   sessions: [-0.42, 0.48, 0.56],
+  grid: [-0.35, 0.1, 0.72],
+  chain: [-0.2, 0.1, 0.72],
+  dust: [0, 0, 0.8],
+  books: [-0.15, 0.1, 0.72],
+  bars: [-0.35, 0.18, 0.64],
+  window: [-0.4, 0.15, 0.64],
 };
+export const poseOf = (name: string) => poses[name.split(":")[0]] ?? [-0.45, 0.22, 0.74];
