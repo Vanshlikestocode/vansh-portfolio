@@ -3,11 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-/*
- * Sound and touch for the whole site. Every sound is made on the spot, so
- * there is nothing to download, and everything is in one key (A pentatonic)
- * so that no two can clash.
- */
+/* The chime is made on the spot, so there is nothing to download. */
 const KEY = "v:sound";
 const NOTES = [440, 493.88, 554.37, 659.26, 739.99, 880, 987.77, 1108.73, 1318.51];
 
@@ -55,38 +51,8 @@ function bell(freq: number, vol: number, after = 0, ring = 0.5) {
   strike.stop(t + ring);
 }
 
-/** Air moving past, for changing page. */
-function whoosh() {
-  const c = audio();
-  const len = 0.7;
-  const buf = c.createBuffer(1, c.sampleRate * len, c.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const src = c.createBufferSource();
-  const band = c.createBiquadFilter();
-  const amp = c.createGain();
-  src.buffer = buf;
-  band.type = "bandpass";
-  band.Q.value = 1.2;
-  const t = c.currentTime;
-  band.frequency.setValueAtTime(250, t);
-  band.frequency.exponentialRampToValueAtTime(2400, t + len * 0.6);
-  amp.gain.setValueAtTime(0.0001, t);
-  amp.gain.exponentialRampToValueAtTime(0.07, t + len * 0.35);
-  amp.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  src.connect(band).connect(amp).connect(out);
-  src.start();
-}
-
-const sounds = {
-  tap: () => bell(NOTES[3 + Math.floor(Math.random() * 3)], 0.1),
-  tick: (n = 0) => bell(NOTES[Math.round(n * (NOTES.length - 1))] * 2, 0.025, 0, 0.09),
-  win: () => [2, 4, 5, 8].forEach((n, i) => bell(NOTES[n], 0.11, i * 0.085, 0.9)),
-  miss: () => bell(164.81, 0.14, 0, 0.28),
-  burst: () => [8, 6, 7, 5, 3].forEach((n, i) => bell(NOTES[n] * 2, 0.035, i * 0.045, 0.5)),
-  whoosh,
-};
-const buzzes: Record<keyof typeof sounds, number | number[]> = { tap: 10, tick: 4, win: [15, 50, 15, 50, 40], miss: 45, burst: [8, 25, 8, 25, 8], whoosh: 18 };
+const chime = () => [4, 6, 8].forEach((n, i) => bell(NOTES[n], 0.09, i * 0.075, 0.9));
+const buzzes = { tap: 10, tick: 4, win: [15, 50, 15, 50, 40], miss: 45, burst: [8, 25, 8, 25, 8] };
 
 /** iPhones have no vibration API, but a native switch clicks when it flips. */
 let iosSwitch: HTMLLabelElement | null = null;
@@ -123,19 +89,17 @@ const subscribe = (f: () => void) => {
 };
 
 let lastTick = 0;
-/** Sound and touch together. Sound is off when muted; touch always works. */
-function feel(kind: keyof typeof sounds, n?: number) {
+// Browsers only allow sound and touch after the visitor has done something.
+const asleep = () => navigator.userActivation && !navigator.userActivation.hasBeenActive;
+function feel(kind: keyof typeof buzzes) {
   if (kind === "tick") {
     if (performance.now() - lastTick < 45) return;
     lastTick = performance.now();
   }
-  // Browsers only allow either after the visitor has done something.
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-  buzz(buzzes[kind]);
-  if (soundOn()) sounds[kind](n);
+  if (!asleep()) buzz(buzzes[kind]);
 }
 
-/** Listens to the whole page, so a new button gets its sound for free. Draws the mute button. */
+/** A chime when a project opens, a buzz for buttons on phones, and the mute button. */
 export function Feedback() {
   const on = useSyncExternalStore(subscribe, soundOn, () => true);
   const pathname = usePathname();
@@ -143,7 +107,7 @@ export function Feedback() {
 
   useEffect(() => {
     if (first.current) first.current = false;
-    else feel("whoosh");
+    else if (pathname.startsWith("/work/") && soundOn() && !asleep()) chime();
   }, [pathname]);
 
   useEffect(() => {
@@ -151,14 +115,13 @@ export function Feedback() {
     document.addEventListener("click", (e) => {
       if (!e.isTrusted) return;
       const el = (e.target as Element).closest<HTMLElement>("a,button,summary");
-      // Right and wrong answers have sounds of their own.
+      // Right and wrong answers have a buzz of their own.
       if (el && !("quiet" in el.dataset)) feel("tap");
     }, { signal: ac.signal });
     document.addEventListener("input", (e) => {
-      const el = e.target as HTMLInputElement;
-      if (el.type === "range") feel("tick", (Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min)));
+      if ((e.target as HTMLInputElement).type === "range") feel("tick");
     }, { signal: ac.signal });
-    window.addEventListener("feel", (e) => feel((e as CustomEvent<keyof typeof sounds>).detail), { signal: ac.signal });
+    window.addEventListener("feel", (e) => feel((e as CustomEvent<keyof typeof buzzes>).detail), { signal: ac.signal });
     return () => ac.abort();
   }, []);
 
@@ -175,7 +138,7 @@ export function Feedback() {
           return;
         }
         subs.forEach((f) => f());
-        if (!on) sounds.win();
+        if (!on) chime();
       }}
     >
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

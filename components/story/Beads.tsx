@@ -9,7 +9,7 @@ const VERT = `#version 300 es
 in vec4 a; in vec4 b; in float s;
 uniform float T, time, aspect, scale, size, burst, shadow, force;
 uniform vec2 off, ptr, hit, rot, level;
-uniform float cars[6], chaos, bob;
+uniform float cars[6], chaos, wave;
 out float vz; out float vw; out float vf; out float vs; out float vy;
 float spk(float w, float lv){
   if(w>5.5) return 1.;
@@ -33,9 +33,11 @@ void main(){
   float cy=cos(rot.x), sy=sin(rot.x), cx=cos(rot.y), sx=sin(rot.y);
   p.xz = mat2(cy,-sy,sy,cy)*p.xz;
   p.yz = mat2(cx,sx,-sx,cx)*p.yz;
+  // Waves from the wrist.
+  p.y += 1.; p.xy = mat2(cos(wave),sin(wave),-sin(wave),cos(wave))*p.xy; p.y -= 1.;
   p *= scale;
   float per = 3.6/(3.6-p.z);
-  vec2 q = p.xy*per + off; q.y += bob;
+  vec2 q = p.xy*per + off; 
   vec2 d = q-ptr; float l = length(d)+1e-4;
   q += d/l*smoothstep(.36,0.,l)*.2*force;
   d = q-hit; l = length(d)+1e-4;
@@ -115,7 +117,7 @@ type Engine = { rescan: () => void; stop: () => void };
 /**
  * The bead canvas. It lives in the root layout, so the same beads carry over
  * from page to page. Each `data-scene` section says what to draw through its
- * data attributes (shape, field, bead, spark, level, cars, bob); changing one
+ * data attributes (shape, field, bead, spark, level, cars, wave); changing one
  * re-forms the beads. Opaque sections simply cover the canvas.
  */
 export function Beads() {
@@ -183,7 +185,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   const room = build(BG_VERT, BG_FRAG);
   if (!prog || !room) return null;
   const at = (p: WebGLProgram, names: string[]) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(p, k)]));
-  const U = at(prog, ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "bob", "dim"]);
+  const U = at(prog, ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "wave", "dim"]);
   const R = at(room, ["field", "res", "off", "ptr", "time", "dim", "wide"]);
   const empty = gl.createVertexArray();
   const CARS = gl.getUniformLocation(prog, "cars");
@@ -455,7 +457,9 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     gl.uniform1f(U.burst, x < 14 ? 1.3 * x * Math.exp(1 - x) : 0);
     gl.uniform1f(U.force, quiet ? 0 : 1);
     gl.uniform1f(U.chaos, chaos);
-    gl.uniform1f(U.bob, near.el.dataset.bob && !quiet ? Math.abs(Math.sin(now * 0.011)) * 0.16 * fit : 0);
+    // A hello every seven seconds.
+    const hello = (now / 1000) % 7;
+    gl.uniform1f(U.wave, "wave" in near.el.dataset && !quiet && hello < 2.4 ? Math.sin(hello * 7.85) * Math.sin((hello / 2.4) * Math.PI) * 0.16 : 0);
     gl.uniform1fv(CARS, carPos);
     gl.uniform2f(U.level, lvA, lvB);
     gl.uniform2f(U.off, c[0], c[1]);

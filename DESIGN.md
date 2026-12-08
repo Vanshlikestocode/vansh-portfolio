@@ -11,7 +11,7 @@
 9. **Structure:** hero, five lead projects, all projects, about, contact. Project pages at `/work/[slug]`.
 10. **Safety net:** reduced motion gives still shapes; no WebGL gives screenshots; all text is HTML. Canvas stops when hidden or covered.
 
-**Sound and touch:** small glass bells in one key, made on the spot; off switch in the menu; a light buzz on phones.
+**Sound and touch:** one glass chime when a project opens; off switch in the menu; a light buzz on phones.
 
 No cards, eyebrow labels, custom cursor, loading screen or scroll hijacking.
 

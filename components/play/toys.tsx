@@ -54,6 +54,10 @@ export const toys: Record<string, { start: ToyState; Controls: (p: ControlProps)
     { name: "5", shape: "hand", note: "An open hand." },
     { name: "Fist", shape: "fist", note: "A closed fist." },
   ], 1),
+  queueless: choices("Lunch break", [
+    { name: "Without it", shape: "people", note: "Everyone gets to the canteen at once and stands in line." },
+    { name: "With QueueLess", shape: "burger", note: "You order from class, and the kitchen starts cooking before you get there." },
+  ], 1),
   coverproof: choices("Check a sentence", [
     { name: "Wrong number", shape: "letter:4", note: "“The test found 22 events an hour.” Crossed out. The source doesn't say 22." },
     { name: "Wrong fact", shape: "letter:9", note: "“Oxygen was never needed.” Crossed out. The source says it was." },
