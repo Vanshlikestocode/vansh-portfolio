@@ -89,6 +89,20 @@ export const journey: JourneyStep[] = [
     project: "orbit",
   },
   {
+    date: "Nov – Dec 2026",
+    title: "Tracewise and CoverProof",
+    body: "Two full AI products: one finds failures hidden in system logs, the other writes insurance appeals in which every sentence is checked against its source.",
+    tags: ["PyTorch", "RAG", "FastAPI"],
+    project: "tracewise",
+  },
+  {
+    date: "Dec 2026",
+    title: "Forecasts and tools, scored in public",
+    body: "Formula 1, aurora and bird flu forecasts, a sign language coach and a run of tools that work entirely in the browser, with accuracy published where it was measured.",
+    tags: ["Forecasting", "Computer vision", "On-device"],
+    project: "stintcast",
+  },
+  {
     date: "Next",
     title: "Future products",
     body: "Agents that act safely, ML that ships behind real interfaces, and products that remove a queue somewhere. Graduating 2028.",

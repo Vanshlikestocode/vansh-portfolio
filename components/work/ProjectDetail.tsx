@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, ArrowUpRight, Check, Circle, CircleDashed, Info } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Preview } from "@/components/previews/Preview";
 import { Counter } from "@/components/ui/Counter";
@@ -59,6 +60,19 @@ export function ProjectDetail({ project, variant }: { project: Project; variant:
               <Preview kind={project.preview} active />
             </div>
           </div>
+        </div>
+      )}
+
+      {project.image && (
+        <div className="relative mt-12 px-3 sm:px-10 lg:px-16">
+          <Image
+            src={project.image}
+            alt={`${project.name} home page`}
+            width={1440}
+            height={project.image.endsWith(".png") ? 752 : 900}
+            sizes="(min-width: 1024px) 80vw, 100vw"
+            className="h-auto w-full rounded-3xl border border-line"
+          />
         </div>
       )}
 

@@ -2,6 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
+import Image from "next/image";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { Experiment } from "@/data/lab";
 import type { Project } from "@/data/projects";
@@ -62,6 +63,15 @@ export function ProjectCard({ project }: { project: Project }) {
           <div className="relative h-full w-full p-3 transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-1 group-hover:scale-[1.04]">
             {project.preview && <ProjectGlyph kind={project.preview} accent={project.accent} />}
           </div>
+          {project.image && (
+            <Image
+              src={project.image}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover object-top transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]"
+            />
+          )}
         </div>
 
         <p className="label relative mt-5" style={{ color: project.accent }}>

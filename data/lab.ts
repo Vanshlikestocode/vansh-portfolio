@@ -18,6 +18,25 @@ export interface Experiment {
 
 export const experiments: Experiment[] = [
   {
+    slug: "frame-anime",
+    name: "Frame Anime",
+    domains: ["UI", "AI"],
+    summary: "Make a frame with both hands and the camera view inside it turns into a cartoon, live. Hand tracking runs in the browser.",
+    tech: ["JavaScript", "MediaPipe", "WebGL"],
+    date: "Dec 2026",
+    link: "https://frame-anime.vercel.app",
+  },
+  {
+    slug: "volselect",
+    name: "VolSelect",
+    domains: ["Data", "ML"],
+    summary:
+      "Volatility-aware NIFTY 50 stock selection, built with a classmate. A 2016–2026 walk-forward earned 17.0% a year against 10.4% for the index, though equal weighting did better at 20.3%.",
+    tech: ["Python", "Pandas", "Streamlit"],
+    date: "Nov 2026",
+    link: "https://github.com/Vanshlikestocode/volselect",
+  },
+  {
     slug: "convert",
     name: "Convert",
     domains: ["UI", "Automation"],
@@ -165,17 +184,24 @@ export const experiments: Experiment[] = [
 ];
 
 export const labDomains: { id: LabDomain; blurb: string; projects: string[] }[] = [
-  { id: "AI", blurb: "Agents, LLMs and reasoning over messy input.", projects: ["orbit", "craft", "ai-sre-agent", "finguard", "ai-resume-analyzer"] },
-  { id: "ML", blurb: "Classifiers, regressions and honest evaluation.", projects: ["smg", "finguard", "air-control", "customer-churn-prediction"] },
-  { id: "APIs", blurb: "Typed endpoints that serve models and data.", projects: ["orbit", "smg", "ai-sre-agent"] },
-  { id: "UI", blurb: "Interfaces, motion and the details people touch.", projects: ["queueless", "craft", "portfolio-v1"] },
+  { id: "AI", blurb: "Agents, LLMs and reasoning over messy input.", projects: ["coverproof", "orbit", "craft", "ai-sre-agent", "finguard", "ai-resume-analyzer"] },
+  { id: "ML", blurb: "Classifiers, regressions and honest evaluation.", projects: ["tracewise", "sign-it-back", "whosasking", "aurora-odds", "smg", "finguard", "air-control", "customer-churn-prediction"] },
+  { id: "APIs", blurb: "Typed endpoints that serve models and data.", projects: ["coverproof", "tracewise", "orbit", "smg", "ai-sre-agent"] },
+  { id: "UI", blurb: "Interfaces, motion and the details people touch.", projects: ["stintcast", "hazardclock", "queueless", "craft", "portfolio-v1"] },
   { id: "Mobile", blurb: "Android in Java, cross-platform in Flutter.", projects: ["queueless"] },
   { id: "Automation", blurb: "Scripts that do the boring parts reliably.", projects: ["craft", "air-control"] },
-  { id: "Data", blurb: "Cleaning, exploring and explaining datasets.", projects: ["algoguard", "student-performance-analysis", "sales-data-dashboard"] },
+  { id: "Data", blurb: "Cleaning, exploring and explaining datasets.", projects: ["stintcast", "precedent", "flyway-risk", "demandfit", "algoguard", "student-performance-analysis", "sales-data-dashboard"] },
 ];
 
 /** A dated changelog assembled from commit history and project files. */
 export const buildLog: { date: string; project: string; entry: string }[] = [
+  { date: "2026-12-07", project: "Whosasking", entry: "Phishing-warning extension tested on 9,554 unseen pages" },
+  { date: "2026-12-07", project: "Eight browser tools", entry: "FigureTwin, Shelfread, Heatprint, Proofspoon, Hazardclock, Demandfit, Carbonslip and Tallyfete published" },
+  { date: "2026-12-04", project: "CoverProof", entry: "Cited Medicare appeals over 1,195 policies" },
+  { date: "2026-12-04", project: "Sign it back", entry: "Indian Sign Language coach with trainer mode" },
+  { date: "2026-12-04", project: "Forecasts", entry: "Precedent, Aurora Odds and Flyway Risk published with scorecards" },
+  { date: "2026-12-01", project: "Stintcast", entry: "Formula 1 race forecasts scored on 83 past races" },
+  { date: "2026-11-30", project: "Tracewise", entry: "Log anomaly detection at 0.922 AUC-PR on HDFS" },
   { date: "2026-11-10", project: "QueueLess", entry: "Showcase published with an 86-second video tour" },
   { date: "2026-11-02", project: "ORBIT", entry: "24 scenarios, 9 attacks, 11 metrics and a reliability score for AI agents" },
   { date: "2026-10-29", project: "FinGuard", entry: "Six model families compared on accuracy and CodeCarbon energy" },
