@@ -86,6 +86,21 @@ const arc = (n: number, f: (t: number) => P): P[] => Array.from({ length: n + 1 
 
 const spiral = (x: number, turn: number) =>
   tube(arc(40, (t) => [x + Math.cos(t * 12 + turn) * t * 0.36, Math.sin(t * 12 + turn) * t * 0.36, 0.12]), 0.035);
+/** A small bird seen from above, banked by `rot`. */
+const flyer = (x: number, y: number, size: number, rot: number): Part[] => {
+  const put = (f: (r: Rnd) => P) => (r: Rnd): P => {
+    const [a, b, c] = spin(f(r), rot);
+    return [x + a * size, y + b * size, c * size];
+  };
+  const wing = (s: number) => slab([[0.1 * s, 0.35], [0.7 * s, 0.6], [1.3 * s, 0.05], [0.75 * s, 0.2], [0.1 * s, -0.25]], 0.06);
+  return [
+    [size * 3, put(ball([0, 0, 0], [0.17, 0.62, 0.17]))],
+    [size, put(ball([0, 0.66, 0.05], 0.15))],
+    [size * 2.4, put(wing(1))],
+    [size * 2.4, put(wing(-1))],
+    [size, put(slab([[0, -0.4], [0.28, -0.9], [0, -0.78], [-0.28, -0.9]], 0.05)), true],
+  ];
+};
 const person = (x: number, z: number, spark = false): Part[] => [
   [1, ball([x, 0.2, z], 0.15), spark],
   [2, ball([x, -0.4, z], [0.22, 0.42, 0.18], -0.5), spark],
@@ -113,6 +128,23 @@ export const sculptures: Record<string, Part[]> = {
     [3, slab([[0.1, 0.35], [0.7, 0.6], [1.3, 0.15], [0.75, 0.2], [0.1, -0.2]], 0.04)],
     [3, slab([[-0.1, 0.35], [-0.7, 0.6], [-1.3, 0.15], [-0.75, 0.2], [-0.1, -0.2]], 0.04)],
     [1, slab([[0, -0.4], [0.3, -0.95], [0, -0.82], [-0.3, -0.95]], 0.03), true],
+  ],
+  flock: [[0.4, 0.4, 0.6], [-0.48, 0.52, 0.44], [0.5, -0.5, 0.44], [-1.15, 0.45, 0.34], [0.4, -1.15, 0.34]].flatMap(([x, y, k]) => flyer(x, y, k, -0.6)),
+  virus: [
+    [6, ball([0, 0, 0], 0.7)],
+    ...Array.from({ length: 34 }, (_, i): Part[] => {
+      const y = 1 - (2 * (i + 0.5)) / 34;
+      const s = Math.sqrt(1 - y * y);
+      const a = i * 2.39996;
+      const d: P = [Math.cos(a) * s, y, Math.sin(a) * s];
+      const out = (k: number) => d.map((v) => v * k) as P;
+      return [[0.12, tube([out(0.7), out(0.95)], 0.03)], [0.16, ball(out(1), 0.085), true]];
+    }).flat(),
+  ],
+  // The mainland US, roughly, with the places it may reach next.
+  usa: [
+    [7, slab([[-1.27, 0.72], [-1.2, 0.5], [-1.3, 0.1], [-1.22, -0.2], [-1.02, -0.4], [-0.85, -0.4], [-0.6, -0.5], [-0.45, -0.42], [-0.28, -0.62], [-0.05, -0.85], [0, -0.6], [0.2, -0.48], [0.45, -0.52], [0.7, -0.44], [0.88, -0.86], [0.98, -0.75], [0.86, -0.36], [1.02, -0.1], [1.02, 0.15], [1.2, 0.36], [1.34, 0.62], [1.24, 0.76], [1.08, 0.5], [0.85, 0.38], [0.66, 0.24], [0.52, 0.55], [0.3, 0.6], [0.1, 0.74]], 0.07)],
+    ...[[-1.02, -0.08, 0.17], [-1.1, 0.5, 0.14], [0.05, 0.4, 0.15], [0.2, 0.1, 0.1], [0.82, 0.05, 0.1], [-0.6, 0.25, 0.08]].map(([x, y, r]): Part => [r * 7, ball([x, y, 0.1], r), true]),
   ],
   twins: [
     [4, box([-0.55, 0.2, 0], [0.46, 0.46, 0.07])],

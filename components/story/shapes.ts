@@ -371,6 +371,8 @@ const poses: Record<string, [number, number, number]> = {
   dust: [0, 0, 0.8],
   net: [-0.62, 0.12, 0.5],
   plane: [-0.35, 0.12, 0.7],
+  flock: [-0.2, 0.15, 0.66],
+  usa: [-0.25, 0.12, 0.6],
   books: [-0.15, 0.1, 0.72],
   bars: [-0.35, 0.18, 0.64],
   window: [-0.4, 0.15, 0.64],

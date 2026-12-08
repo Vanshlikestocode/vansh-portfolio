@@ -85,6 +85,11 @@ export const toys: Record<string, { start: ToyState; Controls: (p: ControlProps)
       </Panel>
     ),
   },
+  "flyway-risk": choices("How bird flu travels", [
+    { name: "The virus", shape: "virus", note: "H5N1 is the bird flu that has been spreading through wild birds and farms." },
+    { name: "The birds", shape: "flock", note: "Wild birds carry it along the routes they migrate on." },
+    { name: "The map", shape: "usa", note: "Every US county gets a chance of seeing it next, with the reasons." },
+  ], 0),
   tracewise: {
     start: { shape: "sessions:10,0.26", note: "The pink one stopped early without logging an error." },
     Controls: ({ state, set }) => (

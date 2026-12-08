@@ -78,6 +78,17 @@ export const leadScenes: LeadScene[] = [
   },
 ];
 
+/** Comes after the guessing game, which asks about its score. */
+export const flywayScene: LeadScene = {
+  slug: "flyway-risk",
+  shape: "virus",
+  field: "#ffb020",
+  bead: "#ffb347",
+  spark: "#ff3b4e",
+  line: "Works out where in the US bird flu is likely to turn up in the next four weeks.",
+  note: "I tested it on 200 past weeks. The 5% of counties it ranked riskiest had 39% of the infected flocks.",
+};
+
 const shapes: Record<string, string> = {
   whosasking: "hook",
   precedent: "gavel",
