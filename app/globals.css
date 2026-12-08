@@ -1,382 +1,182 @@
 @import "tailwindcss";
 
-/* ------------------------------------------------------------------ */
-/*  Design tokens                                                      */
-/* ------------------------------------------------------------------ */
-
 @theme {
-  --color-ink: #08080a;
-  --color-ink-2: #0c0c0f;
-  --color-ink-3: #121216;
-  --color-ink-4: #19191e;
-  --color-paper: #ecebe6;
-  --color-paper-dim: #c8c6bf;
-  --color-mute: #95928b;
-  --color-faint: #7d7b75;
-  --color-line: rgb(236 235 230 / 0.08);
-  --color-line-2: rgb(236 235 230 / 0.15);
+  --color-aubergine: #2b0a30;
+  --color-marigold: #ffb81c;
+  --color-jasmine: #fff6fa;
 
-  --color-signal: #ff5b1f;
+  /* Dark panel tokens, used only by the animated previews on project pages. */
+  --color-ink: #2b0a30;
+  --color-ink-2: #33103a;
+  --color-ink-3: #3d1645;
+  --color-ink-4: #481d51;
+  --color-paper: #fff6fa;
+  --color-paper-dim: #ecd9ea;
+  --color-mute: #c9aecb;
+  --color-faint: #b397b6;
+  --color-line: rgb(255 246 250 / 0.12);
+  --color-line-2: rgb(255 246 250 / 0.22);
+  --color-signal: #ffb81c;
   --color-live: #3ddc97;
   --color-warn: #f5b83d;
-  --color-danger: #ff5a4e;
-  --color-info: #6cb8ff;
+  --color-danger: #ff7a70;
+  --color-info: #8cc8ff;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quint: cubic-bezier(0.83, 0, 0.17, 1);
-
   --breakpoint-xs: 30rem;
 }
 
 @theme inline {
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-anek), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, Menlo, monospace;
 }
-
-/* Blueprint mode (easter egg): the interface shows its own construction lines. */
-html[data-mode="blueprint"] {
-  --color-signal: #4da3ff;
-  --color-ink: #06101f;
-  --color-ink-2: #081427;
-  --color-ink-3: #0b1a31;
-  --color-ink-4: #10223d;
-  --color-line: rgb(120 180 255 / 0.14);
-  --color-line-2: rgb(120 180 255 / 0.26);
-}
-html[data-mode="blueprint"] main section *:where(div, article, li, a, button) {
-  outline: 1px dashed rgb(77 163 255 / 0.18);
-  outline-offset: -1px;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Base                                                               */
-/* ------------------------------------------------------------------ */
 
 @layer base {
   html {
-    background: var(--color-ink);
-    color: var(--color-paper);
-    color-scheme: dark;
+    background: var(--color-jasmine);
+    color: var(--color-aubergine);
+    color-scheme: light;
+    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
-    --boot-delay: 1.2s;
-  }
-  html[data-boot="skip"] {
-    --boot-delay: 0.1s;
   }
   body {
-    background: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
-    transition: background-color 0.6s var(--ease-expo);
   }
   ::selection {
-    background: var(--color-signal);
-    color: var(--color-ink);
+    background: var(--color-aubergine);
+    color: var(--color-marigold);
   }
   :focus-visible {
-    outline: 2px solid var(--color-signal);
+    outline: 3px solid var(--color-aubergine);
     outline-offset: 3px;
-    border-radius: 6px;
+    box-shadow: 0 0 0 3px var(--color-jasmine);
   }
   button {
     cursor: pointer;
   }
-  img,
-  video,
-  svg {
-    display: block;
-  }
 }
 
-/* Lenis smooth scroll */
-html.lenis,
-html.lenis body {
-  height: auto;
+/* Anek's widest, heaviest cut: the voice of the site. */
+@utility display {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+  text-wrap: balance;
 }
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-.lenis.lenis-stopped {
-  overflow: clip;
-}
-
-/* Custom cursor hides the native one only where we draw our own. */
-html.has-cursor,
-html.has-cursor *:not(input):not(textarea):not([contenteditable="true"]) {
-  cursor: none !important;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Utilities                                                          */
-/* ------------------------------------------------------------------ */
 
 @utility label {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   line-height: 1.2;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-@utility display {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-stretch: 82%;
-  letter-spacing: -0.045em;
-  line-height: 0.9;
-}
-
-@utility serif-accent {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  font-stretch: normal;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.04em;
 }
 
 @utility glass {
-  background: rgb(14 14 18 / 0.8);
+  background: rgb(51 16 58 / 0.9);
   border: 1px solid var(--color-line);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
-@utility link-line {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 100% 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.5s var(--ease-expo);
-  padding-bottom: 2px;
-  &:hover,
-  &:focus-visible {
-    background-size: 100% 1px;
-    background-position: 0% 100%;
+@utility serif-accent {
+  font-weight: 700;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.2rem 1.35rem 0;
+  border: 2px solid var(--color-aubergine);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.12s;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-solid {
+  background: var(--color-aubergine);
+  color: var(--color-jasmine);
+}
+.btn-line:hover,
+.btn-solid:hover {
+  background: var(--color-jasmine);
+  color: var(--color-aubergine);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.2rem clamp(0.45rem, 2.6vw, 0.85rem) 0;
+  white-space: nowrap;
+  background: var(--color-aubergine);
+  color: var(--color-jasmine);
+  transition: color 0.18s;
+}
+.nav-item:hover {
+  color: var(--color-marigold);
+}
+
+/* A scene holds its text still for a moment while the beads settle behind it. */
+.scene {
+  position: relative;
+  min-height: 135svh;
+}
+#contact.scene {
+  min-height: 100svh;
+}
+.scene-text {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding: 15rem 1.25rem 1.75rem;
+}
+@media (min-width: 1024px) {
+  .scene-text {
+    justify-content: center;
+    width: 49%;
+    padding: 6rem 0 4rem 4rem;
   }
 }
-
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Background: interactive grid + noise                               */
-/* ------------------------------------------------------------------ */
-
-.backdrop-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    linear-gradient(to right, rgb(236 235 230 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(236 235 230 / 0.035) 1px, transparent 1px);
-  background-size: 72px 72px;
-  background-position: -1px -1px;
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 30%, transparent 100%);
-}
-.backdrop-spot {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    linear-gradient(to right, rgb(255 91 31 / 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 91 31 / 0.22) 1px, transparent 1px);
-  background-size: 72px 72px;
-  background-position: -1px -1px;
-  mask-image: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 70%);
-  -webkit-mask-image: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 70%);
-  opacity: 0.55;
-}
-html[data-mode="blueprint"] .backdrop-spot {
-  background-image:
-    linear-gradient(to right, rgb(77 163 255 / 0.4) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(77 163 255 / 0.4) 1px, transparent 1px);
-}
-.noise {
-  position: fixed;
-  inset: -50%;
-  pointer-events: none;
-  z-index: 90;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* ------------------------------------------------------------------ */
-/*  Boot sequence (pure CSS so it never blocks on JavaScript)           */
-/* ------------------------------------------------------------------ */
-
-.boot {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  background: var(--color-ink);
-  animation: boot-out 0.75s var(--ease-quint) 0.95s forwards;
-}
-html[data-boot="skip"] .boot {
+html:not([data-nogl]) .nogl-only {
   display: none;
 }
-.boot-v {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-stretch: 80%;
-  font-size: clamp(4rem, 12vw, 7rem);
-  line-height: 1;
-  letter-spacing: -0.06em;
-  animation: boot-v 0.9s var(--ease-expo) both;
-}
-.boot-step {
-  opacity: 0.15;
-  animation: boot-step 0.2s linear forwards;
-}
-.boot-bar {
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: boot-bar 0.9s var(--ease-expo) 0.05s forwards;
-}
-.boot-cursor {
-  animation: blink 0.6s steps(1) infinite;
-}
-@keyframes boot-out {
-  to {
-    transform: translateY(-100%);
-    visibility: hidden;
-  }
-}
-@keyframes boot-v {
-  from {
-    opacity: 0;
-    transform: translateY(30%) scale(0.92);
-    filter: blur(8px);
-  }
-}
-@keyframes boot-step {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes boot-bar {
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
+
+/* Until the canvas paints, and where WebGL is missing. */
+body:has([data-scene]) {
+  background: var(--color-marigold);
 }
 
-/* Hero entrance: masked line rises, timed against the boot sequence. */
-.rise-mask {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.1em;
-  margin-bottom: -0.1em;
-}
-.rise {
-  display: block;
-  transform: translateY(110%);
-  animation: rise 1.15s var(--ease-expo) forwards;
-  animation-delay: calc(var(--boot-delay) + var(--d, 0s));
-}
-.appear {
-  opacity: 0;
-  animation: appear 1s var(--ease-expo) forwards;
-  animation-delay: calc(var(--boot-delay) + var(--d, 0s));
-}
-@keyframes rise {
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Shared continuous animations — only ever on transform/opacity. */
-@keyframes pulse-dot {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  80%,
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -10px, 0);
-  }
-}
 @keyframes travel-x {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 @keyframes travel-y {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(100%);
-  }
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
 }
-@keyframes scroll-cue {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-  }
-  45% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
-  55% {
-    transform: scaleY(1);
-    transform-origin: bottom;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
-  }
+@keyframes float-y {
+  50% { transform: translate3d(0, -10px, 0); }
 }
-@keyframes floor-run {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 72px, 0);
-  }
+@keyframes blink {
+  50% { opacity: 0; }
 }
-
+@keyframes pulse-dot {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
 .pulse-dot {
   position: relative;
 }
@@ -388,35 +188,18 @@ html[data-boot="skip"] .boot {
   background: currentColor;
   animation: pulse-dot 2s var(--ease-expo) infinite;
 }
-
-/* Paused animations while off-screen (toggled from JS). */
 [data-paused="true"],
 [data-paused="true"] * {
   animation-play-state: paused !important;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Reduced motion: keep the content, drop the choreography             */
-/* ------------------------------------------------------------------ */
-
 @media (prefers-reduced-motion: reduce) {
-  .boot {
-    display: none;
+  html {
+    scroll-behavior: auto;
   }
-  .rise {
-    transform: none;
-    animation: none;
-  }
-  .appear {
-    opacity: 1;
-    animation: none;
-  }
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
   }
 }

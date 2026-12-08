@@ -1,39 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
-import Script from "next/script";
-import { Boot } from "@/components/layout/Boot";
-import { Footer } from "@/components/layout/Footer";
-import { Nav } from "@/components/layout/Nav";
-import { Providers } from "@/components/layout/Providers";
+import { Anek_Latin, JetBrains_Mono } from "next/font/google";
+import Link from "next/link";
 import { site } from "@/data/site";
 import "./globals.css";
 
-const sans = Instrument_Sans({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-instrument-sans",
-  display: "swap",
-});
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
-  display: "swap",
-});
+const sans = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
 
 const mono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
+  preload: false,
   display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: site.title, template: `%s — V` },
+  title: { default: site.title, template: `%s | Vansh Dave` },
   description: site.description,
-  applicationName: "V — Portfolio",
+  applicationName: "Vansh Dave",
   authors: [{ name: site.name, url: site.links.github ?? undefined }],
   creator: site.name,
   keywords: [
@@ -52,7 +36,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "V — Portfolio",
+    siteName: "Vansh Dave",
     title: site.title,
     description: site.description,
     locale: "en_US",
@@ -67,14 +51,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08080a",
-  colorScheme: "dark",
+  themeColor: "#ffb81c",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
 };
-
-// Runs before first paint: skip the boot sequence for returning visitors.
-const bootScript = `try{var d=document.documentElement;if(localStorage.getItem('v:booted')||matchMedia('(prefers-reduced-motion: reduce)').matches){d.dataset.boot='skip'}localStorage.setItem('v:booted','1')}catch(e){}`;
 
 const personJsonLd = {
   "@context": "https://schema.org",
@@ -90,35 +71,23 @@ const personJsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${serif.variable} ${mono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <head>
-        <Script id="boot" strategy="beforeInteractive">
-          {bootScript}
-        </Script>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
       </head>
       <body>
-        <a
-          href="#main"
-          className="label fixed left-4 top-4 z-[300] -translate-y-24 rounded-full bg-paper px-4 py-3 text-ink transition-transform focus:translate-y-0"
-        >
+        <a href="#main" className="btn btn-solid fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">
           Skip to content
         </a>
-        <Boot />
-        <Providers>
-          <Nav />
-          <main id="main" className="relative z-10">
-            {children}
-          </main>
-          <Footer />
-        </Providers>
+        <header className="fixed inset-x-0 top-0 z-40 flex justify-between p-3 text-base font-semibold sm:p-5">
+          <Link href="/" className="nav-item">Vansh Dave</Link>
+          <nav aria-label="Main" className="flex">
+            <Link href="/#work" className="nav-item">Work</Link>
+            <Link href="/#about" className="nav-item">About</Link>
+            <Link href="/#contact" className="nav-item">Contact</Link>
+          </nav>
+        </header>
+        <main id="main" tabIndex={-1} className="relative outline-none">{children}</main>
       </body>
     </html>
   );

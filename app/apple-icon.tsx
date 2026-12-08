@@ -13,14 +13,14 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#08080a",
-          color: "#ecebe6",
+          background: "#ffb81c",
+          color: "#d6145f",
           fontSize: 120,
           fontWeight: 700,
           letterSpacing: -8,
         }}
       >
-        V<span style={{ color: "#ff5b1f" }}>.</span>
+        V
       </div>
     ),
     size,

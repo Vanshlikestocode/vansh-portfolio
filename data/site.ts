@@ -14,9 +14,9 @@ const productionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
 export const site = {
   name: "Vansh Apurva Dave",
   displayName: "V",
-  title: "V — AI Engineer & Product Builder",
+  title: "Vansh Dave, AI engineer in Mumbai",
   description:
-    "Vansh Apurva Dave (V) builds AI-powered products, intelligent systems, data applications and full-stack experiences — from machine-learning APIs to complete consumer apps.",
+    "Vansh Dave is an AI engineering student in Mumbai who builds AI tools, tests them on unseen data and publishes what they get wrong. Available for internships.",
   /** Canonical URL. Set NEXT_PUBLIC_SITE_URL when deploying to a custom domain. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? productionUrl ?? "http://localhost:3000",
   roles: ["AI Engineer", "Product Builder", "Full-Stack Developer"],
@@ -41,11 +41,3 @@ export const site = {
     url: null as string | null,
   },
 } as const;
-
-export const navItems = [
-  { id: "work", label: "Work" },
-  { id: "about", label: "About" },
-  { id: "stack", label: "Stack" },
-  { id: "journey", label: "Journey" },
-  { id: "contact", label: "Contact" },
-] as const;

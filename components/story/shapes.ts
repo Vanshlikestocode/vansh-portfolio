@@ -1,0 +1,224 @@
+import type { ShapeKind } from "@/data/scenes";
+import data from "@/data/shapes.json";
+import { seeded } from "@/lib/utils";
+
+/*
+ * Each shape is N beads of [x, y, z, w] inside roughly a unit sphere.
+ * w: -1 = faint, 0 = bead colour, 1 = spark colour, 2..3 = position on a loop the spark runs round.
+ */
+type V3 = [number, number, number];
+type Put = (x: number, y: number, z: number, w?: number) => void;
+
+const TAU = Math.PI * 2;
+
+function build(n: number, fn: (i: number, put: Put, rnd: () => number) => void) {
+  const out = new Float32Array(n * 4);
+  const rnd = seeded(7);
+  for (let i = 0; i < n; i++) fn(i, (x, y, z, w = 0) => out.set([x, y, z, w], i * 4), rnd);
+  return out;
+}
+
+interface Finger {
+  base: V3;
+  /** Segment lengths, knuckle to tip. */
+  len: number[];
+  splay: number;
+  /** Forward bend added at each joint, in radians. */
+  curl: number[];
+  r: number;
+}
+
+function joints(f: Finger): V3[] {
+  const pts: V3[] = [f.base];
+  let bend = 0;
+  f.len.forEach((l, i) => {
+    bend += f.curl[i];
+    const [x, y, z] = pts[i];
+    const up = Math.cos(bend) * l;
+    pts.push([x + Math.sin(f.splay) * up, y + Math.cos(f.splay) * up, z + Math.sin(bend) * l]);
+  });
+  return pts;
+}
+
+/** Same sampling in both poses, so one hand bends into the other bead by bead. */
+function hand(n: number, v: boolean) {
+  const straight = [0.06, 0.06, 0.06];
+  const fist = [1.5, 1.5, 0.9];
+  const fingers = [
+    { base: [-0.3, 0.06, 0], len: [0.36, 0.24, 0.17], splay: v ? -0.24 : -0.2, curl: straight, r: 0.105 },
+    { base: [-0.1, 0.12, 0], len: [0.4, 0.27, 0.18], splay: v ? 0.17 : -0.04, curl: straight, r: 0.11 },
+    { base: [0.11, 0.1, 0], len: [0.36, 0.25, 0.17], splay: v ? 0.05 : 0.11, curl: v ? fist : straight, r: 0.104 },
+    { base: [0.3, 0.02, 0], len: [0.27, 0.18, 0.14], splay: v ? 0.08 : 0.28, curl: v ? fist : straight, r: 0.09 },
+    v
+      ? { base: [-0.32, -0.5, 0.06], len: [0.3, 0.26, 0.2], splay: 0.75, curl: [0.75, -0.35, -0.4], r: 0.115 }
+      : { base: [-0.3, -0.5, 0.04], len: [0.3, 0.24, 0.18], splay: -0.85, curl: [0.25, 0, 0], r: 0.115 },
+  ] as Finger[];
+  const chains = fingers.map(joints);
+  return build(n, (i, put, rnd) => {
+    const pick = i / n;
+    const a = rnd() * TAU;
+    const t = rnd();
+    if (pick < 0.12) return put(Math.cos(a) * 0.23, -0.78 - t * 0.42, Math.sin(a) * 0.15);
+    if (pick < 0.42) {
+      // Palm: a soft cushion, sampled evenly across its front and back.
+      const x = Math.sign(Math.cos(a)) * rnd();
+      const y = t * 2 - 1;
+      const bulge = Math.sqrt(Math.max(0, (1 - x ** 6) * (1 - y ** 6)));
+      const taper = 0.86 + 0.14 * y;
+      return put(x * 0.41 * taper, -0.36 + y * 0.5, Math.sign(Math.sin(a)) * (0.03 + 0.13 * bulge));
+    }
+    const fi = Math.min(4, Math.floor(((pick - 0.42) / 0.58) * 5));
+    const { len, r } = fingers[fi];
+    const chain = chains[fi];
+    const total = len[0] + len[1] + len[2];
+    let d = t * (total + r);
+    let cap = 0;
+    if (d > total) {
+      cap = (d - total) / r;
+      d = total - 1e-4;
+    }
+    let s = 0;
+    while (s < 2 && d > len[s]) d -= len[s++];
+    const u = d / len[s];
+    const A = chain[s];
+    const B = chain[s + 1];
+    const dir = [0, 1, 2].map((k) => (B[k] - A[k]) / len[s]) as V3;
+    // Frame across the finger: e1 is sideways, e2 = dir x e1.
+    const h = Math.hypot(dir[1], dir[2]) || 1;
+    const e1: V3 = [h, (-dir[0] * dir[1]) / h, (-dir[0] * dir[2]) / h];
+    const e2: V3 = [
+      dir[1] * e1[2] - dir[2] * e1[1],
+      dir[2] * e1[0] - dir[0] * e1[2],
+      dir[0] * e1[1] - dir[1] * e1[0],
+    ];
+    const rr = r * (1 - 0.16 * t) * Math.sqrt(1 - cap * cap);
+    const p = [0, 1, 2].map(
+      (k) => A[k] + (B[k] - A[k]) * u + dir[k] * cap * r * 0.84 + (e1[k] * Math.cos(a) + e2[k] * Math.sin(a)) * rr,
+    );
+    put(p[0], p[1], p[2]);
+  });
+}
+
+function letter(n: number) {
+  const W = 0.78;
+  const H = 1.08;
+  const LINES = 12;
+  const STRUCK = 7;
+  const wave = (x: number, y: number) => 0.1 * Math.sin(x * 2.2 + y);
+  const lay = seeded(21);
+  // Words per line as [start, end] along the line.
+  const words = Array.from({ length: LINES }, (_, l) => {
+    const end = l === LINES - 1 ? 0.5 : l === 0 ? 0.42 : 0.86 + lay() * 0.14;
+    const ws: [number, number][] = [];
+    for (let x = 0; x < end; ) {
+      const w = Math.min(0.08 + lay() * 0.16, end - x);
+      ws.push([x, x + w]);
+      x += w + 0.035;
+    }
+    return ws;
+  });
+  return build(n, (i, put, rnd) => {
+    const edge = i / n < 0.2;
+    if (edge) {
+      const side = rnd() * (W + H);
+      const sg = rnd() < 0.5 ? -1 : 1;
+      const x = side < W ? (side / W) * 2 * W - W : sg * W;
+      const y = side < W ? sg * H : ((side - W) / H) * 2 * H - H;
+      return put(x, y, wave(x, y) + (rnd() - 0.5) * 0.04);
+    }
+    const strike = i / n > 0.965;
+    const l = strike ? STRUCK : Math.floor(rnd() * LINES);
+    const w = words[l][Math.floor(rnd() * words[l].length)];
+    const struck = l === STRUCK;
+    const u = strike ? rnd() * 1.1 - 0.05 : w[0] + rnd() * (w[1] - w[0]);
+    const x = -W * 0.8 + u * W * 1.6;
+    const y = H * 0.82 - l * 0.155 + (strike ? 0 : (rnd() - 0.5) * 0.062);
+    // The struck sentence lifts off the page.
+    put(x, struck ? y + x * 0.07 : y, wave(x, y) + (struck ? (strike ? 0.46 : 0.36) : 0), struck ? 1 : 0);
+  });
+}
+
+function circuit(n: number) {
+  const t = data.track;
+  const m = t.length / 3 - 1;
+  const at: number[] = [0];
+  for (let i = 0; i < m; i++) at.push(at[i] + Math.hypot(t[i * 3 + 3] - t[i * 3], t[i * 3 + 4] - t[i * 3 + 1]));
+  const total = at[m];
+  return build(n, (i, put, rnd) => {
+    const f = rnd();
+    const d = f * total;
+    let s = 0;
+    while (s < m - 1 && at[s + 1] < d) s++;
+    const u = (d - at[s]) / (at[s + 1] - at[s] || 1);
+    const o = s * 3;
+    const dx = t[o + 3] - t[o];
+    const dy = t[o + 4] - t[o + 1];
+    const l = Math.hypot(dx, dy) || 1;
+    const off = (rnd() - 0.5) * 0.12;
+    const z = t[o + 2] + (t[o + 5] - t[o + 2]) * u;
+    put(t[o] + dx * u - (dy / l) * off, t[o + 1] + dy * u + (dx / l) * off, z + (rnd() - 0.5) * 0.03, 2 + f);
+  });
+}
+
+function globe(n: number) {
+  const land = data.land;
+  const count = land.length / 2;
+  const at = (lon: number, lat: number, r: number): V3 => {
+    const a = (lon * Math.PI) / 180;
+    const b = (lat * Math.PI) / 180;
+    return [r * Math.cos(b) * Math.sin(a), r * Math.sin(b), r * Math.cos(b) * Math.cos(a)];
+  };
+  return build(n, (i, put, rnd) => {
+    if (i / n < 0.2) {
+      // The auroral oval: a folded curtain round the magnetic pole.
+      const lon = rnd() * 360;
+      const lat = 68 + 3 * Math.sin((lon * Math.PI) / 36) + 5 * Math.cos(((lon + 70) * Math.PI) / 180);
+      return put(...at(lon, lat, 1.03 + rnd() ** 2 * 0.17), 1);
+    }
+    if (i / n > 0.72) return put(...at(rnd() * 360, (Math.asin(rnd() * 2 - 1) * 180) / Math.PI, 0.97), -1);
+    const k = Math.floor(rnd() * count);
+    put(...at(land[k * 2] + rnd() * 1.6, land[k * 2 + 1] + rnd() * 1.6, 1));
+  });
+}
+
+function sessions(n: number) {
+  const ROWS = 17;
+  const ODD = 10;
+  return build(n, (i, put, rnd) => {
+    const row = i % ROWS;
+    const z = (row / (ROWS - 1)) * 2 - 1;
+    const odd = row === ODD;
+    // The odd session spikes, then simply stops.
+    const x = odd ? -1.25 + rnd() * 1.75 : (rnd() * 2 - 1) * 1.25;
+    let y = 0.09 * Math.sin(x * 5 + row * 1.7) * Math.sin(x * 2.3 - row) + 0.13 * Math.exp(-(((x + 0.5) / 0.16) ** 2));
+    if (odd) y += 1.05 * Math.exp(-(((x - 0.26) / 0.1) ** 2));
+    put(x, y - 0.3 + (rnd() - 0.5) * 0.035, z + (rnd() - 0.5) * 0.02, odd ? 1 : 0);
+  });
+}
+
+export function makeShape(kind: ShapeKind, n: number): Float32Array {
+  switch (kind) {
+    case "hand":
+      return hand(n, false);
+    case "vsign":
+      return hand(n, true);
+    case "letter":
+      return letter(n);
+    case "circuit":
+      return circuit(n);
+    case "globe":
+      return globe(n);
+    case "sessions":
+      return sessions(n);
+  }
+}
+
+/** Resting [yaw, pitch, scale] for each shape. */
+export const pose: Record<ShapeKind, [number, number, number]> = {
+  hand: [-0.35, 0.05, 0.82],
+  vsign: [-0.25, 0.05, 0.78],
+  letter: [-0.5, 0.12, 0.76],
+  circuit: [-0.1, -0.32, 0.6],
+  globe: [0.3, 0.75, 0.68],
+  sessions: [-0.42, 0.48, 0.56],
+};
