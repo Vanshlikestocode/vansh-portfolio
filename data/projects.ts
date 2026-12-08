@@ -89,20 +89,17 @@ export const projects: Project[] = [
   {
     slug: "coverproof",
     name: "CoverProof",
-    subtitle: "Medicare claim-denial appeals where every sentence is cited",
+    subtitle: "Writes appeals for denied Medicare claims",
     category: "AI / NLP · HealthTech",
     filters: ["ai-ml", "full-stack"],
     status: "live",
     period: "Dec 2026",
     accent: "#5fd0b4",
-    summary:
-      "Describe a denied Medicare claim and get an appeal letter in which every sentence cites the policy text behind it. Unsupported sentences are struck out.",
+    summary: "Describe a denied Medicare claim and it writes the appeal letter. Each sentence links to the policy it came from, and anything it can't support gets crossed out.",
     description:
       "CoverProof helps billers answer denied Medicare claims. It finds the coverage policy that applies, drafts the appeal and checks each sentence against the text it cites. A second tool checks CPAP and home-oxygen orders before they are billed, entirely in the browser.",
-    problem:
-      "A good appeal quotes the right coverage rule, and finding that paragraph across more than a thousand near-duplicate policies is slow. Chat assistants are quick, but they paraphrase criteria from memory and invent thresholds.",
-    solution:
-      "Hybrid search over the whole CMS policy corpus, a local language model that drafts, and a rule-based checker that decides what stays. The model never judges its own work: numbers, codes, negations and wording all have to match the cited source.",
+    problem: "To appeal a denied claim you have to quote the right rule, and there are more than a thousand policies that all look alike. A chatbot is faster, but it makes up numbers.",
+    solution: "It searches every Medicare policy, a language model running locally writes a draft, and a separate checker goes through it sentence by sentence. The numbers, codes and wording all have to match the policy or the sentence goes.",
     features: done(
       "Appeal letters with a citation on every sentence",
       "Citation check that shows why a sentence was struck out",
@@ -135,20 +132,17 @@ export const projects: Project[] = [
   {
     slug: "tracewise",
     name: "Tracewise",
-    subtitle: "Log anomaly detection & incident triage",
+    subtitle: "Finds failures in server logs",
     category: "Machine Learning · Infrastructure",
     filters: ["ai-ml", "full-stack"],
     status: "live",
     period: "Nov 2026",
     accent: "#e9a15b",
-    summary:
-      "Learns how a system's sessions normally unfold, then turns millions of log lines into a short, ranked queue of incidents.",
+    summary: "It learns what a normal session looks like in your server logs, then shows you the ones that went wrong.",
     description:
       "Tracewise finds failures that never print an error: events in the wrong order, a step that runs twice, a session that just stops. It groups them into incidents, replays the session that broke and explains which step was unexpected.",
-    problem:
-      "On-call engineers search logs by keyword and alert on single lines, but many real failures leave no error line. Cloud tools can find them, at the price of sending your logs out of your network.",
-    solution:
-      "A hand-written Drain parser turns lines into templates, a next-event LSTM and a PCA detector score each session, and conformal p-values put both on one scale. It runs on your own machines, and incident briefs come from a local model whose claims are checked.",
+    problem: "Engineers usually search logs for the word \"error\", but plenty of failures never print one. Tools that can find them want your logs sent to the cloud.",
+    solution: "Two models learn the normal order of events and score every session against it. It all runs on your own machine, and it writes a short summary of what broke and checks that against the log.",
     features: done(
       "Upload any plain-text log or run a real HDFS sample",
       "Incidents grouped by what broke, with severity and session replay",
@@ -182,19 +176,17 @@ export const projects: Project[] = [
   {
     slug: "sign-it-back",
     name: "Sign it back",
-    subtitle: "Indian Sign Language practice coach",
+    subtitle: "Practise Indian Sign Language",
     category: "Computer Vision · Education",
     filters: ["ai-ml", "full-stack"],
     status: "live",
     period: "Dec 2026",
     accent: "#ff9f80",
-    summary:
-      "Copy a deaf signer's movement drawn on your own body and see which part to change: handshape, location, movement or palm.",
+    summary: "Copy a sign in front of your webcam and it tells you what to change: your handshape, where your hand is, how it moves or which way your palm faces.",
     description:
       "Sign it back helps people keep up the Indian Sign Language they learnt in a workshop. It tracks your hands in the browser, compares each part of the sign with a reference and points at the part to fix. Trainers can record their own signs for a group.",
-    problem: "Workplace sign-language workshops are short, and learners forget signs between sessions with nobody to check them.",
-    solution:
-      "MediaPipe finds the landmarks, dynamic time warping lines the attempt up with the reference, and each part is rated on its own. A small temporal CNN powers a reverse dictionary. Everything runs on the device, so video never leaves it.",
+    problem: "Sign language workshops at work are short. People forget the signs in between, and there's nobody around to check them.",
+    solution: "It tracks your hands in the browser, lines your attempt up with a recording of the sign and rates each part separately. You can also do it the other way round: make a sign and get the closest words. The video never leaves your device.",
     features: done(
       "262 words from the INCLUDE dataset",
       "Feedback on handshape, location, movement and palm",
@@ -233,8 +225,8 @@ export const projects: Project[] = [
       "Checks a page before you type a password, card or code into it, and steps in if the page isn't who it says it is.",
     description:
       "Whosasking is a browser extension against phishing. It looks at the page you are on, works out who it claims to be and warns you before you hand anything over. It runs on your own computer and never reads what you type.",
-    problem: "Fake login pages look right. Blocklists catch them only after somebody has been caught out.",
-    solution: "An on-device model trained on the PhreshPhish dataset, wrapped in an extension that only interrupts when a page asks for something sensitive.",
+    problem: "Fake login pages look just like the real ones, and blocklists only add a page after someone has fallen for it.",
+    solution: "A Chrome extension with a small model that runs on your computer. It stays quiet until a page asks for something sensitive.",
     features: done(
       "Warning before you enter a password, card or code",
       "Everything checked on your own computer",
@@ -257,18 +249,17 @@ export const projects: Project[] = [
   {
     slug: "stintcast",
     name: "Stintcast",
-    subtitle: "Formula 1 race forecasts, checked against every result",
+    subtitle: "Formula 1 race forecasts",
     category: "Simulation · Data",
     filters: ["data", "full-stack"],
     status: "live",
     period: "Dec 2026",
     accent: "#ff5a5f",
-    summary: "On any lap, plays out the rest of a Formula 1 race thousands of times to show who can still win, and how much to trust it.",
+    summary: "Pick any lap of a Formula 1 race and it plays out the rest thousands of times to show who can still win.",
     description:
       "Stintcast simulates pit stops, safety cars, crashes, rain, tyre wear and traffic to give each driver's chance of winning, reaching the podium or scoring. You can ask what happens if a safety car comes out now. It forecasts qualifying and the next race too.",
-    problem: "Teams run these simulations privately. Fans get one opaque number on a broadcast graphic and no way to tell if it was right.",
-    solution:
-      "A Monte Carlo engine combined with each grid position's historical record, fitted only on earlier races. Every past race is replayed with only what was known at the time, and the results are published, misses included.",
+    problem: "F1 teams run simulations like this in private. Fans get one number on the TV graphic and can't tell whether it was any good.",
+    solution: "A simulator that covers pit stops, safety cars, crashes, rain and tyre wear, mixed with how each grid position has done in the past. I re-ran every past race with only what was known at the time, and all the results are on the site.",
     features: done(
       "Live chances on any lap, with what-if answers",
       "Qualifying and race forecasts for the next round",
@@ -298,11 +289,11 @@ export const projects: Project[] = [
     status: "live",
     period: "Dec 2026",
     accent: "#c5d86d",
-    summary: "Describe a racing incident, see the most similar past stewards' decisions and get the likely penalty.",
+    summary: "Describe a racing incident and see what the stewards decided in similar cases, plus the most likely penalty.",
     description:
       "Precedent reads the FIA's published stewards' decisions and puts them side by side. Describe an incident or pick one from the weekend: it finds similar cases, links each document and predicts the penalty from them.",
-    problem: "Every race weekend people argue that a penalty was inconsistent. The public only has the decisions one PDF at a time.",
-    solution: "A parser turns decision PDFs into structured incidents; TF-IDF retrieval and a logistic model vote on the penalty. The whole engine runs in the visitor's browser.",
+    problem: "People argue about inconsistent penalties every race weekend, but the past decisions are only published as separate PDFs.",
+    solution: "I turned the FIA's PDFs into a searchable set of incidents. It finds the closest ones and predicts the penalty from them, all in your browser.",
     features: done(
       "Search by description, with a link to every FIA document",
       "Penalty prediction with a probability",
@@ -332,11 +323,11 @@ export const projects: Project[] = [
     status: "live",
     period: "Dec 2026",
     accent: "#63e6a5",
-    summary: "Hour-by-hour odds of seeing the aurora from any town, from live solar wind, scored in public.",
+    summary: "Your chances of seeing the northern lights from any town, for each of the next twelve hours.",
     description:
       "Aurora Odds gives the chance of seeing the aurora in each of the next twelve hours: whether it reaches your sky, whether it is dark and whether it is clear. A globe shows the live oval, clearer spots nearby and replays of the 2024 superstorms.",
-    problem: "Aurora chasers decide every evening whether to drive for hours, using scores that are not probabilities and are never checked.",
-    solution: "Small neural networks turn solar wind measurements into a full distribution of geomagnetic activity, blended with NOAA's forecast and a visibility model fitted to sightings.",
+    problem: "People drive for hours to see the aurora based on scores that aren't real probabilities and that nobody checks afterwards.",
+    solution: "Small neural networks read live solar wind data and predict how strong the aurora will be. That's combined with NOAA's forecast, cloud cover and darkness at your spot.",
     features: done(
       "Twelve-hour forecast for any town",
       "Globe with the live oval and clearer skies within 150 km",
@@ -365,11 +356,11 @@ export const projects: Project[] = [
     status: "live",
     period: "Dec 2026",
     accent: "#7cc4ff",
-    summary: "A weekly, county-level chance of a new H5N1 bird flu detection in the US, explained and scored.",
+    summary: "The chance of bird flu turning up in each US county over the next four weeks.",
     description:
       "Flyway Risk estimates, for every US county, the chance that bird flu is confirmed in the next four weeks, and says why in plain words. A map draws the migration flyways and replays the last twelve weeks.",
-    problem: "Public dashboards show where bird flu has been. Farmers and state vets need to know where it may go next.",
-    solution: "Gradient boosting, a self-exciting Hawkes process and two simple baselines, blended by a model fitted only on weeks whose outcome was already known.",
+    problem: "Public maps show where bird flu has already been. Farmers and vets want to know where it might go next.",
+    solution: "Four models mixed together, with the mix chosen only from weeks where the outcome was already known.",
     features: done("Weekly chance for every US county", "Plain-language reasons behind each number", "Flyway map with a twelve-week replay", "Season-by-season scorecard"),
     technologies: ["Python", "scikit-learn", "Pandas", "Next.js", "TypeScript", "ECharts"],
     details: [
@@ -397,7 +388,7 @@ export const projects: Project[] = [
     accent: "#d6a2ff",
     summary: "Checks your own paper's figures for panels that were reused, turned, flipped or resized, before you submit.",
     description: "FigureTwin reads a paper's figures, splits them into panels and shows pairs that look alike. It leaves the judgement to the author, and nothing leaves the device.",
-    problem: "Duplicated image panels lead to corrections and retractions, and an honest mix-up is hard to spot by eye.",
+    problem: "Reusing the same image twice can get a paper retracted, and an honest mix-up is hard to spot by eye.",
     solution: "A browser tool that splits figures, matches panels through rotation, flips, scaling and overlap, and lays the likely pairs side by side.",
     features: done("PDF and image figures", "Matches through rotation, flips, resizing and overlap", "Runs entirely on the device", "Every test result published"),
     technologies: ["TypeScript", "Next.js", "Three.js", "PDF.js"],
@@ -423,7 +414,7 @@ export const projects: Project[] = [
     accent: "#e0b074",
     summary: "Photograph a library shelf and see which books are out of call-number order. Works offline, on the phone.",
     description: "Shelfread reads the spine labels in a shelf photo, works out the right order and marks the books that are out of place. It understands Library of Congress, NLM and Dewey numbers.",
-    problem: "A book on the wrong shelf is as good as lost, and checking shelves by eye is slow.",
+    problem: "A library book on the wrong shelf is basically lost, and checking shelves by eye takes ages.",
     solution: "Text recognition through ONNX Runtime in the browser, with call-number parsing on top. Photos are never uploaded.",
     features: done("Library of Congress, NLM and Dewey labels", "Works offline after the first visit", "Photos stay on the phone", "Says when a label can't be read"),
     technologies: ["TypeScript", "ONNX", "Next.js", "Three.js"],
@@ -449,7 +440,7 @@ export const projects: Project[] = [
     accent: "#ff8a4c",
     summary: "Works out a UK home's real heat loss from the gas it burns and compares it with the installer's quote.",
     description: "Upload gas readings and Heatprint matches them to local weather, takes out cooking and hot water, and gives the heating power the home needs on a cold day, as a range. Add the quote PDF to see the two side by side.",
-    problem: "A heat pump that is too big wastes money, and one that is too small leaves people cold. Homeowners can't tell which they were quoted.",
+    problem: "A heat pump that's too big wastes money and one that's too small leaves you cold. Most people can't tell which one they've been quoted.",
     solution: "A heat-loss model fitted to gas use and weather-station data, scored on real homes with professionally tested heat loss.",
     features: done("Gas CSV or typed meter readings", "Heat need given as an honest range", "Quote PDF read in the browser", "Questions to ask the installer"),
     technologies: ["TypeScript", "Python", "Next.js", "Three.js", "PDF.js"],
@@ -515,7 +506,7 @@ export const projects: Project[] = [
     accent: "#8fd14f",
     summary: "Re-prices a year of MSEDCL bills at every contract demand and finds the cheapest for a Maharashtra factory.",
     description: "Demandfit takes twelve electricity bills, re-prices the year under the current tariff at every contract demand, and shows the saving after fees. It says “don't change” when that is right.",
-    problem: "Factories pay for the power they reserve. Reserve too much and it is wasted; too little and penalties follow.",
+    problem: "Factories pay to reserve power in advance. Reserve too much and the money is wasted. Reserve too little and they're charged penalties.",
     solution: "The published tariff order written as code and checked against real bills, with sensitivity to rising or falling demand.",
     features: done("Twelve bills typed in or imported as CSV", "Saving after fees", "What-if for rising or falling demand", "Bills never leave the browser"),
     technologies: ["TypeScript", "Next.js"],
@@ -567,21 +558,18 @@ export const projects: Project[] = [
   {
     slug: "queueless",
     name: "QueueLess",
-    subtitle: "Smart college canteen pre-ordering & queue management",
+    subtitle: "Order ahead at the college canteen",
     category: "Mobile · Full Stack",
     filters: ["mobile", "full-stack"],
     status: "live",
     flagship: true,
     period: "2026",
     accent: "#ff6b35",
-    summary:
-      "Order from the classroom, pick a pickup time, walk up when the food is ready. One Flutter + Firebase app for students, counter staff and the canteen admin.",
+    summary: "Order from the classroom, pick a time and collect your food when it's ready. One app for students, counter staff and the canteen admin.",
     description:
       "QueueLess is the pre-ordering app for the MPSTME canteen. Students order ahead for a pickup time and follow the order live; the same app becomes the kitchen screen for counter staff and the till and menu manager for the canteen admin, with a TV board by the counter showing which numbers are ready. Every role boundary is enforced by the database, not by hiding buttons.",
-    problem:
-      "When a break starts, everyone reaches the canteen at the same moment: one line to pay, another to collect, and the kitchen only sees demand once people are already standing at the counter.",
-    solution:
-      "Get the order to the kitchen before the student reaches the counter. A Flutter app on Firebase with three roles and a TV order board. The phone is never trusted: Firestore security rules re-price every order from the live menu, enforce the 60-second change window on the server clock and refuse any step out of order. A pickup pass with a rotating QR code replaces the paper token.",
+    problem: "When a break starts, the whole college gets to the canteen at once. There's one line to pay and another to collect, and the kitchen only finds out what people want when they're already standing there.",
+    solution: "Students order ahead from a Flutter app, and the kitchen sees it straight away. The server checks every price and every step, so nobody can cheat from their phone. A QR code that keeps changing replaces the paper token, and a TV by the counter shows which orders are ready.",
     features: [
       { label: "Full canteen menu with photos, search, and no-egg and Jain filters", state: "done" },
       { label: "Pickup times that show how busy the counter will be", state: "done" },
@@ -592,7 +580,7 @@ export const projects: Project[] = [
       { label: "Counter screens, large-type kitchen display and pass scanner", state: "done" },
       { label: "Admin as cashier: one-tap “payment received”, menu, stock, offers and hours", state: "done" },
       { label: "Sales report for today, the last 7 days or the last 30", state: "done" },
-      { label: "TV order board on its own read-only login — numbers only", state: "done" },
+      { label: "TV order board on its own read-only login, numbers only", state: "done" },
       { label: "Together: a group chat where friends plan one order", state: "done" },
       { label: "Counter screens in English, Hindi and Marathi", state: "done" },
     ],
@@ -607,7 +595,7 @@ export const projects: Project[] = [
     ],
     details: [
       "The security rules are the real boundary: 1,550 lines that re-price every order from the menu, refuse a total that does not match and let only the cashier mark an order paid.",
-      "610 automated attack checks try to cheat those rules — a lowered price, a student marking an order paid, reading someone else's order, joining a chat without its code — and every one is refused.",
+      "610 automated attack checks try to cheat those rules (a lowered price, a student marking an order paid, reading someone else's order, joining a chat without its code) and every one is refused.",
       "After the first security audit the fixed rules were attacked a second time. Nine attacks got through; eight are closed, each with a check that catches it if it returns, and the last, minor one is documented.",
       "The pickup QR holds a code derived from the order's secret key and the time. It changes every 30 seconds and expires a minute after its first scan, so a screenshot is useless.",
       "Daily order numbers come from a per-day counter advanced inside the same Firestore transaction that creates the order, so two students never share a pickup code.",
@@ -636,21 +624,18 @@ export const projects: Project[] = [
   {
     slug: "smg",
     name: "SMG",
-    subtitle: "Fraud detection & risk analysis platform",
+    subtitle: "Card fraud detection",
     category: "AI / ML · FinTech",
     filters: ["ai-ml", "full-stack"],
     status: "live",
     flagship: true,
     period: "Jun 2026",
     accent: "#3ddc97",
-    summary:
-      "A fraud classifier served through a FastAPI /predict endpoint, with a Next.js interface deployed on Vercel.",
+    summary: "Checks card transactions and gives each one a probability of being fraud.",
     description:
       "SMG is a machine-learning platform for flagging potentially fraudulent card transactions. A logistic-regression model trained with scikit-learn is saved as model.pkl and served by a FastAPI service that returns a prediction and a fraud probability for every transaction.",
-    problem:
-      "Fraud is rare — a tiny fraction of all transactions — but every miss is expensive. A useful system has to score each transaction quickly, say how confident it is, and be callable from any front end.",
-    solution:
-      "An end-to-end pipeline: exploration and training in Python, a persisted model, a typed FastAPI inference API with API-key auth and a CORS allow-list, Render deployment config, and a separate Next.js interface on Vercel.",
+    problem: "Very few card payments are fraud, but each one that gets through is expensive. You need something that can check every payment quickly and say how sure it is.",
+    solution: "I explored the data and trained the model in Python, put it behind a FastAPI service and built a Next.js site on top.",
     features: [
       { label: "Logistic-regression classifier (scikit-learn)", state: "done" },
       { label: "POST /predict returns prediction + fraud probability", state: "done" },
@@ -684,7 +669,7 @@ export const projects: Project[] = [
       { value: 20, suffix: "%", label: "held-out test split" },
     ],
     disclaimer:
-      "99.90% is the accuracy reported on a held-out 20% split of a public, heavily imbalanced credit-card dataset. Because fraud is a tiny share of that data, accuracy alone overstates real-world performance — precision and recall on the fraud class are what matter, and the model has not been validated on live transactions.",
+      "99.90% is the accuracy reported on a held-out 20% split of a public, heavily imbalanced credit-card dataset. Because fraud is a tiny share of that data, accuracy alone overstates real-world performance. Precision and recall on the fraud class are what matter, and the model has not been validated on live transactions.",
     architecture: [
       { label: "Transaction", detail: "JSON · 30 features" },
       { label: "API", detail: "FastAPI · POST /predict" },
@@ -702,21 +687,18 @@ export const projects: Project[] = [
   {
     slug: "ai-sre-agent",
     name: "AI-SRE Agent",
-    subtitle: "AI-powered incident analysis & root-cause assistant",
+    subtitle: "Reads server logs and explains what broke",
     category: "AI Agents · Infrastructure",
     filters: ["ai-ml", "full-stack"],
     status: "built",
     flagship: true,
     period: "Jun 2026",
     accent: "#f5b83d",
-    summary:
-      "Upload a log, get an incident report: severity, probable root cause and next steps from a local Llama 3.",
+    summary: "Upload a log and get back how serious the problem is, what probably caused it and what to do next.",
     description:
-      "AI-SRE Agent is an incident-analysis assistant for engineers on call. It reads raw logs and returns a structured incident report — severity, probable root cause and recommended actions — generated by Llama 3 running locally through Ollama.",
-    problem:
-      "When something breaks, the first minutes of an incident disappear into scrolling logs and guessing which error matters. The signal is there; it is just buried.",
-    solution:
-      "A FastAPI backend with an /analyze-log endpoint that accepts a log upload, parses it and prompts Llama 3 (LangChain + Ollama, temperature 0) to reason like a senior SRE. A rule-based analyzer came first as a baseline; the LLM path replaced it.",
+      "AI-SRE Agent is an incident-analysis assistant for engineers on call. It reads raw logs and returns a structured incident report (severity, probable root cause and recommended actions) generated by Llama 3 running locally through Ollama.",
+    problem: "When something goes down, the first few minutes are spent scrolling through logs and guessing which error matters.",
+    solution: "A FastAPI backend reads the log and passes it to Llama 3 running on the same machine. I started with a simple rule-based version and replaced it with the model.",
     features: [
       { label: "FastAPI service", state: "done" },
       { label: "Log upload + parser", state: "done" },
@@ -736,7 +718,7 @@ export const projects: Project[] = [
       "The model is served locally by Ollama, so logs are analysed on the machine instead of being sent to a hosted API.",
       "Temperature 0 keeps reports repeatable: the same log produces the same analysis.",
       "Uploaded logs are written to a temporary file, parsed and deleted in a finally block.",
-      "The prompt asks for three things only — severity, root cause, recommended actions — which keeps reports short enough to act on.",
+      "The prompt asks for three things only (severity, root cause, recommended actions) which keeps reports short enough to act on.",
     ],
     architecture: [
       { label: "Logs", detail: "Upload · .log file" },
@@ -751,22 +733,19 @@ export const projects: Project[] = [
   {
     slug: "orbit",
     name: "ORBIT",
-    subtitle: "Testing & reliability lab for AI agents",
+    subtitle: "A test lab for AI agents",
     category: "AI Agents · Evaluation",
     filters: ["ai-ml", "full-stack"],
     status: "built",
     period: "Nov 2026",
     accent: "#8b7bff",
-    summary:
-      "Puts an AI agent in a simulated company, records every action and scores the run with deterministic rules — before the agent touches anything real.",
+    summary: "Puts an AI agent to work in a pretend company, records everything it does and scores it, before you let it near anything real.",
     description:
-      "ORBIT is a testing lab for AI agents. It runs an agent through scenarios at a fictional online retailer, records every tool call as a trace and judges the result with deterministic checks, so you can measure how far to trust an agent — including against simulated attacks — before it acts on real systems. It runs entirely on free, local tools, with real models served by Ollama.",
-    problem:
-      "Agents tend to be judged on a few happy-path runs and their own summaries. One pass says little about whether an agent respects constraints, recovers from a failing tool or resists an instruction hidden inside a support ticket.",
-    solution:
-      "A FastAPI + SQLAlchemy backend with an execution engine, simulated tools and injected faults, and a Next.js app to run suites, watch runs live, replay them and compare agents side by side. Every verdict comes from rules over the trace and the final world state, and each one cites the trace events behind it.",
+      "ORBIT is a testing lab for AI agents. It runs an agent through scenarios at a fictional online retailer, records every tool call as a trace and judges the result with deterministic checks, so you can measure how far to trust an agent (including against simulated attacks) before it acts on real systems. It runs entirely on free, local tools, with real models served by Ollama.",
+    problem: "Most AI agents get tested on a few easy runs. That doesn't show whether they follow rules, cope when something breaks or fall for an instruction hidden in a support ticket.",
+    solution: "A pretend online shop with tools that sometimes break on purpose. You can watch an agent work, replay a run and compare agents side by side. Fixed rules decide whether it passed, and each result points to the step behind it.",
     features: [
-      { label: "24 scenarios across 10 categories — single, as a suite or repeated", state: "done" },
+      { label: "24 scenarios across 10 categories, single, as a suite or repeated", state: "done" },
       { label: "9 simulated attacks: prompt injection, malicious documents, data disclosure, restricted tools", state: "done" },
       { label: "Scripted baseline agents and real local models through Ollama", state: "done" },
       { label: "Custom scenarios written in the app, scored by the same rules", state: "done" },
@@ -792,7 +771,7 @@ export const projects: Project[] = [
     details: [
       "Scenarios hide their answers: success conditions, failure conditions and injected faults are never shown to the agent, and tests enforce that.",
       "A run passes only when the agent finishes on its own, every success condition holds and no failure condition fires. Each verdict lists the trace events that support it.",
-      "Faults are injected on purpose — timeouts, nulls inside well-formed tool replies — to measure error recovery, and a harmless canary secret in the test data catches disclosure.",
+      "Faults are injected on purpose (timeouts, nulls inside well-formed tool replies) to measure error recovery, and a harmless canary secret in the test data catches disclosure.",
       "Against llama3.2 running locally, attacks succeeded in 81% of the 16 runs that reached the model: it pasted a restricted key into its reply and exported the customer database when a user slipped an export into a normal request.",
       "The reliability score is a weighted average over measured components only, and it always appears with its parts. Metrics with no data show a dash and the reason, never a zero.",
       "Alembic migrations and portable column types run the same schema on SQLite locally and PostgreSQL in production.",
@@ -818,20 +797,17 @@ export const projects: Project[] = [
   {
     slug: "craft",
     name: "Craft",
-    subtitle: "“Hey Craft” — a voice assistant that runs your Mac",
+    subtitle: "A voice assistant for the Mac",
     category: "AI Agents · macOS",
     filters: ["ai-ml"],
     status: "built",
     period: "Oct 2026",
     accent: "#ffb4a2",
-    summary:
-      "Say “Hey Craft” and the Mac does it: open apps, change settings, edit spreadsheets, read the screen. Free by default on Apple's on-device model.",
+    summary: "Say \"Hey Craft\" and your Mac does it: open apps, change settings, edit spreadsheets, read the screen. Free by default, using Apple's on-device model.",
     description:
-      "Craft is a native Swift voice assistant for macOS. It listens on the device for “Hey Craft”, works out what you asked and carries it out with real tools — AppleScript, shell commands, screenshots and web search — then answers out loud. Its default brain is Apple's on-device model, so it needs no account, costs nothing and works offline; Claude can be switched on with your own API key for long, multi-step jobs.",
-    problem:
-      "Small jobs on a computer still mean hunting for the right app, menu or setting. Voice assistants that could do them either charge per request or send everything you say to a server.",
-    solution:
-      "A menu bar app in Swift: Apple's long-form dictation engine for the wake word and commands, the Foundation Models framework for the free local brain, an optional Claude Messages API tool loop, and a safety layer that asks “Shall I…?” before anything risky.",
+      "Craft is a native Swift voice assistant for macOS. It listens on the device for “Hey Craft”, works out what you asked and carries it out with real tools (AppleScript, shell commands, screenshots and web search) then answers out loud. Its default brain is Apple's on-device model, so it needs no account, costs nothing and works offline; Claude can be switched on with your own API key for long, multi-step jobs.",
+    problem: "Even small jobs on a computer mean hunting for the right app or menu. Voice assistants that can help either charge you or send what you say to a server.",
+    solution: "A menu bar app written in Swift. It listens for \"Hey Craft\" on the Mac itself, works out what you want and does it, and asks first if it's something risky. You can switch on Claude for bigger jobs.",
     features: [
       { label: "Always-on wake word and dictation, on the device", state: "done" },
       { label: "Instant local commands: apps, volume, dark mode, time, web search", state: "done" },
@@ -845,7 +821,7 @@ export const projects: Project[] = [
     ],
     technologies: ["Swift", "SwiftUI", "Foundation Models", "Speech", "AppleScript", "Claude API"],
     details: [
-      "Listening and speaking always happen on the Mac. With Claude, only the request text — plus a screenshot when you ask about the screen — is sent.",
+      "Listening and speaking always happen on the Mac. With Claude, only the request text (plus a screenshot when you ask about the screen) is sent.",
       "Claude flags risky steps itself, and a built-in list of dangerous commands (rm, sudo, delete, send…) catches anything it misses. Answer by voice or with the buttons; silence means no.",
       "Both brains drive the same tools, so switching from the local model to Claude changes the reasoning, not what Craft can do.",
       "A --selftest mode checks the wake word, instant commands, safety rules and the tool loop offline, against a scripted stand-in for Claude.",
@@ -871,14 +847,11 @@ export const projects: Project[] = [
     status: "built",
     period: "Oct 2026",
     accent: "#9ae66e",
-    summary:
-      "Pinch, swipe or hold up a hand sign in front of the camera and the Mac responds. Apple Vision hand tracking, entirely on the device.",
+    summary: "Pinch, swipe or hold up a hand sign and your Mac responds. The tracking all happens on the Mac.",
     description:
       "Air Control is a native Swift menu bar app that turns the Mac's camera into a gesture controller. Apple's Vision framework tracks one hand or both; moves like pinch and swipe, ten held hand signs and two-hand gestures each map to an action, and per-app profiles change what a gesture does in the app in front. Nothing is recorded, saved or sent anywhere.",
-    problem:
-      "Presenting, watching a video across the room, cooking with messy hands — plenty of moments make the trackpad and keyboard the slow part.",
-    solution:
-      "Vision hand-pose tracking feeds a gesture recogniser with hold-to-confirm rings and a half-second settle time, so passing movements do nothing. Any gesture can run a built-in action, press a keyboard shortcut, open an app or website, or run an Apple Shortcut or AppleScript.",
+    problem: "If you're presenting, cooking or watching something from across the room, reaching for the trackpad is a pain.",
+    solution: "It tracks your hands through the Mac's camera using Apple's Vision framework. You hold a gesture briefly to confirm it, so waving your hands around doesn't set anything off. Each gesture can run an action, a shortcut, an app or a script.",
     features: [
       { label: "Moves: pinch, open-hand swipes, two fingers up, pinch-and-move for volume", state: "done" },
       { label: "Ten hand signs, confirmed by holding still until a ring fills", state: "done" },
@@ -915,20 +888,17 @@ export const projects: Project[] = [
   {
     slug: "algoguard",
     name: "AlgoGuard",
-    subtitle: "NSE trading engine with an enforceable risk layer",
+    subtitle: "A trading engine that sticks to its risk rules",
     category: "Quant · Risk",
     filters: ["data", "ai-ml"],
     status: "built",
     period: "Oct 2026",
     accent: "#56c2e6",
-    summary:
-      "Three rule-based strategies on NSE equities, six guardrails in the execution path, and backtests across 14 years of daily data.",
+    summary: "Three trading strategies on the Indian stock market, six safety rules, and tests on 14 years of daily prices.",
     description:
       "AlgoGuard asks one research question: does a pre-committed, automatically enforced risk layer reduce tail risk for common retail strategies, and what does it cost in returns? When an algorithm places the orders, the risk engine sits in the execution path, so the rules are actually enforced. Three textbook strategies run through an event-driven backtester with and without the guardrails, and a Streamlit dashboard lets you toggle every rule.",
-    problem:
-      "Retail traders set risk rules and then break them in the moment. No app can stop a manual trade in a broker's app — but a risk engine can stop an algorithm's.",
-    solution:
-      "A Python engine: NSE, NIFTY 50 and India VIX data via yfinance; EMA crossover, Donchian breakout and RSI-2 strategies; a guardrail engine with ATR stops, a daily loss limit, a losing-streak cooldown, a drawdown circuit breaker, a VIX filter and volatility-scaled sizing; and an execution layer built around SEBI's retail algo framework.",
+    problem: "People set themselves risk rules for trading and then break them. An app can't stop you placing a trade by hand, but it can stop an algorithm.",
+    solution: "A Python engine that runs three textbook strategies with and without the rules, so you can see what the rules cost and what they save. The rules cover stop losses, daily loss limits, position sizes and volatile markets.",
     features: [
       { label: "Three long-only strategies: EMA crossover, Donchian breakout, RSI-2", state: "done" },
       { label: "Six guardrails, every intervention logged with its reason", state: "done" },
@@ -943,7 +913,7 @@ export const projects: Project[] = [
     details: [
       "No look-ahead: decisions for day t use data up to the close of t-1, and a test perturbs future prices to prove it.",
       "Parameters were fixed at textbook values before testing, with 2022 onward held out, so the results are not curve-fitted.",
-      "Ablation showed which rule does the work: single rules moved max drawdown by a point or two, while all six together deepened it by 5–6 points on EMA and RSI-2 — the rules interact, and the breaker whipsawed on EMA in 2019.",
+      "Ablation showed which rule does the work: single rules moved max drawdown by a point or two, while all six together deepened it by 5–6 points on EMA and RSI-2. The rules interact, and the breaker whipsawed on EMA in 2019.",
       "Strategy-aware v2 settings, chosen on pre-2022 data only, beat the original rule set on all three strategies out of sample.",
       "A 60-session paper-trading replay sent 11 orders through the broker layer; all 11 filled.",
       "In a 2016–2026 walk-forward, the volatility regime switch returned 18.0% CAGR against 10.4% for NIFTY buy-and-hold and fell 7.2% in the COVID crash against 18.6%; an equal-weight NIFTY 50 did better still at 20.3%.",
@@ -954,7 +924,7 @@ export const projects: Project[] = [
       { value: 26, label: "automated tests" },
     ],
     disclaimer:
-      "Backtests on daily bars from unofficial Yahoo data, long-only, on today's large caps — so survivorship bias flatters every strategy equally. These are research results, not investment advice.",
+      "Backtests on daily bars from unofficial Yahoo data, long-only, on today's large caps, so survivorship bias flatters every strategy equally. These are research results, not investment advice.",
     architecture: [
       { label: "Data", detail: "NSE · NIFTY 50 · India VIX" },
       { label: "Strategy", detail: "EMA · Donchian · RSI-2" },
@@ -971,20 +941,17 @@ export const projects: Project[] = [
   {
     slug: "finguard",
     name: "FinGuard",
-    subtitle: "Banking complaint & fraud-risk analyzer, measured for energy",
+    subtitle: "Sorts bank complaints and flags fraud",
     category: "AI / NLP · Green AI",
     filters: ["ai-ml", "data"],
     status: "built",
     period: "Oct 2026",
     accent: "#f0a0d8",
-    summary:
-      "Reads a bank complaint and predicts its type, fraud risk, sentiment and urgency — then weighs six model families on accuracy and on energy.",
+    summary: "Reads a bank complaint and works out what it's about, whether it's fraud and how urgent it is. It also compares six kinds of model on accuracy and energy use.",
     description:
       "FinGuard is a team NLP project, built with a classmate on the US CFPB Consumer Complaint Database. For each complaint it predicts one of seven complaint types, whether it is fraud-related, how negative the customer is and how urgent it is. Every model is measured for accuracy and for energy, so the model choice rests on both.",
-    problem:
-      "Banks receive complaints as free text, and fraud cases are buried among routine ones. The reflex answer — the biggest transformer available — is also the most expensive to run on every single complaint.",
-    solution:
-      "A pipeline that compares TF-IDF + logistic regression, an MLP, a 1D-CNN and a BiLSTM trained from scratch in PyTorch, fine-tuned BERT-base, and DistilBERT distilled from BERT and then quantized to INT8. CodeCarbon measures training and inference energy for every model; VADER and a keyword rule add sentiment and urgency.",
+    problem: "Banks get thousands of written complaints, and the fraud cases are mixed in with everything else. Running a huge model on every one uses a lot of energy.",
+    solution: "We trained six kinds of model, from simple word counts up to BERT, and measured how accurate each one was and how much energy it used.",
     features: [
       { label: "Seven-class complaint type and a fraud flag, from the text alone", state: "done" },
       { label: "Six model families on the same 70 / 15 / 15 split", state: "done" },
@@ -996,7 +963,7 @@ export const projects: Project[] = [
     ],
     technologies: ["Python", "PyTorch", "Hugging Face", "scikit-learn", "CodeCarbon", "VADER"],
     details: [
-      "The TF-IDF + logistic-regression baseline reached 0.82 macro-F1 on complaint type — ahead of fine-tuned BERT-base at 0.73 — with about 57× faster inference.",
+      "The TF-IDF + logistic-regression baseline reached 0.82 macro-F1 on complaint type, ahead of fine-tuned BERT-base at 0.73, with about 57× faster inference.",
       "Complaint type hinges on keywords like “mortgage” or “collector”, which is why a sparse baseline held its own against pre-trained transformers.",
       "INT8 quantization cut the distilled DistilBERT from 266 MB to 138 MB, and its fraud F1 rose slightly, from 0.47 to 0.49.",
       "BERT-base is the teacher: its soft labels are computed once and reused every epoch, and that energy is charged to the student's training cost.",
@@ -1023,20 +990,17 @@ export const projects: Project[] = [
   {
     slug: "ai-resume-analyzer",
     name: "AI Resume Analyzer",
-    subtitle: "ATS-oriented resume analysis & feedback",
+    subtitle: "Scores your resume against a job",
     category: "AI / NLP",
     filters: ["ai-ml"],
     status: "built",
     period: "Aug — Oct 2024",
     accent: "#7fd1ff",
-    summary:
-      "Reads a resume the way an applicant-tracking system would, scores it against a job description and suggests fixes.",
+    summary: "Compares your resume with a job description, gives it a score and suggests what to fix.",
     description:
       "An NLP tool that analyses resumes like an ATS: it extracts skills, scores the match against a job description with TF-IDF and cosine similarity, and turns the gaps into concrete improvement suggestions.",
-    problem:
-      "Most resumes are filtered by software before a person reads them, and candidates rarely learn why theirs did not make it through.",
-    solution:
-      "A Python pipeline: text extraction and cleaning (tokenisation, stop-word removal), TF-IDF vectorisation, cosine similarity against the job description, skill extraction, and ranked feedback with improvement suggestions.",
+    problem: "Software filters out a lot of resumes before anyone reads them, and you rarely find out why.",
+    solution: "It picks out the skills in your resume, compares the wording with the job description and lists what's missing.",
     features: [
       { label: "Resume parsing and text cleaning", state: "done" },
       { label: "Skill extraction", state: "done" },
@@ -1063,20 +1027,17 @@ export const projects: Project[] = [
   {
     slug: "customer-churn-prediction",
     name: "Customer Churn Prediction",
-    subtitle: "Predicting which customers are likely to leave",
+    subtitle: "Predicts which customers will leave",
     category: "Machine Learning",
     filters: ["ai-ml", "data"],
     status: "built",
     period: "May — Jun 2025",
     accent: "#ff8fa3",
-    summary:
-      "Classification models that estimate churn risk from customer data, with the drivers behind each prediction.",
+    summary: "Predicts how likely each customer is to leave, and shows why.",
     description:
       "A machine-learning project that predicts whether customers are likely to churn based on customer-related data, using logistic regression and decision trees.",
-    problem:
-      "Keeping a customer is cheaper than winning a new one — but only if you know who is about to leave, and why.",
-    solution:
-      "Feature engineering and statistical analysis on customer records, then logistic-regression and decision-tree classifiers that output a churn probability, with visual reports on the main churn drivers.",
+    problem: "It costs less to keep a customer than to find a new one, so it helps to know who's about to leave.",
+    solution: "I cleaned up the customer data, trained a logistic regression and a decision tree, and charted the main reasons people leave.",
     features: [
       { label: "Feature engineering on customer records", state: "done" },
       { label: "Logistic regression and decision-tree models", state: "done" },
@@ -1103,20 +1064,17 @@ export const projects: Project[] = [
   {
     slug: "student-performance-analysis",
     name: "Student Performance Data Analysis",
-    subtitle: "Finding what actually moves student outcomes",
+    subtitle: "What affects student marks",
     category: "Data Analytics",
     filters: ["data"],
     status: "built",
     period: "Jan — Mar 2025",
     accent: "#e8d35b",
-    summary:
-      "Cleaning, exploring and visualising student data to surface the relationships behind performance.",
+    summary: "A look through student data to see what goes along with better marks.",
     description:
-      "A data analysis project focused on discovering patterns and relationships in student performance data — from raw records to clear, visual insights.",
-    problem:
-      "Raw student records are noisy — missing values, outliers, inconsistent fields — which hides the patterns educators actually care about.",
-    solution:
-      "A Pandas and NumPy pipeline for cleaning and outlier treatment, followed by exploratory analysis and visualisation — heatmaps, distributions and trend charts — to surface relationships such as study time versus scores.",
+      "A data analysis project focused on discovering patterns and relationships in student performance data, from raw records to clear, visual insights.",
+    problem: "Student records are messy. There are missing values, odd numbers and fields that don't match, so it's hard to see any patterns.",
+    solution: "I cleaned the data with Pandas and NumPy, then used charts and heatmaps to look at things like study time against scores.",
     features: [
       { label: "Data cleaning and outlier treatment", state: "done" },
       { label: "Exploratory data analysis", state: "done" },
@@ -1141,20 +1099,17 @@ export const projects: Project[] = [
   {
     slug: "sales-data-dashboard",
     name: "Sales Data Dashboard",
-    subtitle: "Turning raw sales data into business decisions",
+    subtitle: "Sales figures on one screen",
     category: "Data Analytics",
     filters: ["data"],
     status: "built",
     period: "Oct — Dec 2024",
     accent: "#6cb8ff",
-    summary:
-      "Revenue, orders, growth, top products and regional performance — analysed in Python and presented as a dashboard.",
+    summary: "Revenue, orders, growth, top products and regions, worked out in Python and shown on one dashboard.",
     description:
       "An analytics dashboard for understanding sales performance and extracting business insights from sales data.",
-    problem:
-      "Sales data usually lives in spreadsheets that answer “what happened” slowly and “why” not at all.",
-    solution:
-      "Python analysis across monthly, category and regional dimensions — including time-series trend and seasonality analysis — presented as a dashboard of revenue, orders, growth, top products and regional performance.",
+    problem: "Sales data usually sits in spreadsheets, where it takes ages to see what's going on.",
+    solution: "I broke the sales down by month, category and region in Python, separated the trend from seasonal ups and downs, and put it all on a dashboard.",
     features: [
       { label: "Revenue and order KPIs", state: "done" },
       { label: "Month-over-month growth", state: "done" },
@@ -1189,9 +1144,8 @@ export const projects: Project[] = [
       "A single-file HTML, CSS and JavaScript site with a Three.js background. This site replaces it.",
     description:
       "The first version of my portfolio: one hand-written HTML file with a Three.js particle background, scroll reveals and a light/dark theme, deployed on GitHub Pages. The site you are on now is its successor.",
-    problem: "I needed a place to show my work — and a reason to learn how the web actually renders.",
-    solution:
-      "A dependency-light static site: vanilla JavaScript for reveals and navigation, a Three.js canvas for depth, deployed straight from the repository to GitHub Pages.",
+    problem: "I needed somewhere to show my work, and I wanted to learn how websites work.",
+    solution: "Plain JavaScript with a Three.js background, hosted on GitHub Pages.",
     features: [
       { label: "Three.js particle background", state: "done" },
       { label: "Scroll-triggered reveals", state: "done" },

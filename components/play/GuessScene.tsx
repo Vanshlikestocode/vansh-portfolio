@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Guess } from "@/data/play";
+import { feel } from "@/lib/feel";
 import { sceneProps, type Scene } from "@/data/scenes";
 
 /** Guess the score on a hundred beads, then see the real one. */
@@ -39,8 +40,10 @@ export function GuessScene({ rounds, title, colours }: { rounds: Guess[]; title:
             <button
               type="button"
               className="btn btn-solid"
+              data-quiet=""
               onClick={() => {
                 setOpen(true);
+                feel(off <= 5 ? "win" : "miss");
                 if (off <= 5) window.dispatchEvent(new Event("beads:burst"));
               }}
             >

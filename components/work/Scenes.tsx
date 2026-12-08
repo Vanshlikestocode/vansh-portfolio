@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toys, type ToyState } from "@/components/play/toys";
 import type { Spot } from "@/data/play";
 import type { ArchNode } from "@/data/projects";
+import { feel } from "@/lib/feel";
 import { sceneProps, type Scene } from "@/data/scenes";
 
 const burst = () => window.dispatchEvent(new Event("beads:burst"));
@@ -42,13 +43,13 @@ export function PipelineScene({ nodes, colours }: { nodes: ArchNode[]; colours: 
 }
 
 /** Find the odd one out: what the project does, done by hand. */
-export function SpotScene({ spot, scene, name }: { spot: Spot; scene: Scene; name: string }) {
+export function SpotScene({ spot, scene }: { spot: Spot; scene: Scene }) {
   const [tried, setTried] = useState<number[]>([]);
   const won = tried.includes(spot.answer);
   return (
     <section {...sceneProps(scene)} className="scene">
       <div className="scene-text">
-        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Do its job</h2>
+        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Can you spot it?</h2>
         <p className="mt-4 max-w-[38ch] text-lg leading-snug sm:text-xl">{spot.ask}</p>
         <ul className="mt-5 flex max-w-xl flex-wrap gap-2">
           {spot.items.map((item, i) => (
@@ -56,11 +57,13 @@ export function SpotScene({ spot, scene, name }: { spot: Spot; scene: Scene; nam
               <button
                 type="button"
                 className="chip spot"
+                data-quiet=""
                 data-result={tried.includes(i) ? (i === spot.answer ? "right" : "wrong") : undefined}
                 disabled={won || tried.includes(i)}
                 onClick={() => {
                   setTried([...tried, i]);
                   if (i === spot.answer) burst();
+                  feel(i === spot.answer ? "win" : "miss");
                 }}
               >
                 {item}
@@ -69,7 +72,7 @@ export function SpotScene({ spot, scene, name }: { spot: Spot; scene: Scene; nam
           ))}
         </ul>
         <p className="mt-4 min-h-[4.5em] max-w-[44ch] text-lg leading-snug" aria-live="polite">
-          {won ? <><strong>{tried.length === 1 ? "First try. " : "Got it. "}</strong>{spot.why} {name} does this for a living.</> : tried.length > 0 ? "Not that one." : ""}
+          {won ? <><strong>{tried.length === 1 ? "First try. " : "Got it. "}</strong>{spot.why}</> : tried.length > 0 ? "Not that one." : ""}
         </p>
       </div>
     </section>
@@ -104,7 +107,7 @@ export function checkSentence(sentence: string): string[] {
   const badNum = nums(sentence).find((n) => !nums(source).includes(n));
   if (badNum) faults.push(`The policy doesn't say ${badNum}.`);
   if (NEG.test(sentence) !== NEG.test(source)) faults.push("It says the opposite of the policy.");
-  const missing = [...new Set(words(sentence).filter((w) => !words(source).includes(w)))];
+  const missing = [...new Set(words(sentence).filter((w) => !words(POLICY).includes(w)))];
   if (words(sentence).length && missing.length / words(sentence).length > 0.1) faults.push(`The policy doesn't mention ${missing.slice(0, 3).join(", ")}.`);
   return faults;
 }
@@ -115,19 +118,19 @@ export function CiteScene({ scene }: { scene: Scene }) {
   return (
     <section {...sceneProps({ ...scene, shape: faults.length ? "letter:7" : "letter:-1" })} className="scene">
       <div className="scene-text">
-        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Get one past it</h2>
+        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Try to fool it</h2>
         <p className="mt-4 max-w-[52ch] leading-snug"><strong>Sample policy:</strong> {POLICY}</p>
         <label className="mt-4 block max-w-xl">
           <span className="font-bold">Write a sentence for the appeal</span>
-          <textarea value={text} rows={2} maxLength={200} onChange={(e) => setText(e.target.value)} className="mt-2 w-full border-2 border-aubergine bg-jasmine p-3 text-lg leading-snug" />
+          <textarea value={text} rows={2} maxLength={200} onChange={(e) => setText(e.target.value)} className="mt-2 w-full rounded-2xl border border-light/40 bg-night/60 p-3 text-lg leading-snug" />
         </label>
         <p className="mt-3 min-h-[4.5em] max-w-[48ch] text-lg leading-snug" aria-live="polite">
-          <strong>{faults.length ? "Struck out. " : "Kept. "}</strong>
+          <strong>{faults.length ? "Crossed out. " : "Kept. "}</strong>
           {faults.length ? faults.join(" ") : "Everything in it is in the policy."}
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="chip" onClick={() => setText("Home oxygen is covered when saturation is 88 percent or lower at rest.")}>An honest one</button>
-          <button type="button" className="chip" onClick={() => setText("Home oxygen is covered for chest pain alone.")}>A sneaky one</button>
+          <button type="button" className="chip" onClick={() => setText("Home oxygen is covered when saturation is 88 percent or lower at rest.")}>A true one</button>
+          <button type="button" className="chip" onClick={() => setText("Home oxygen is covered for chest pain alone.")}>A false one</button>
         </div>
       </div>
     </section>
@@ -154,15 +157,15 @@ export function LogScene({ scene }: { scene: Scene }) {
   return (
     <section {...sceneProps({ ...scene, shape: bad ? `sessions:${4 + (log.length % 9)},${(worst * 0.16 - 0.5).toFixed(2)}` : "sessions:-1,0" })} className="scene">
       <div className="scene-text">
-        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Break the session</h2>
-        <p className="mt-4 max-w-[46ch] text-lg leading-snug">Build a session for a made-up file server. Healthy ones open, write, copy, confirm, then close. No step ever prints an error.</p>
+        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Break it yourself</h2>
+        <p className="mt-4 max-w-[46ch] text-lg leading-snug">Pick the steps for a made-up file server. A normal session goes open, write, copy, confirm, close. Try leaving one out.</p>
         <div className="mt-4 flex max-w-xl flex-wrap gap-2" role="group" aria-label="Add an event">
           {EVENTS.map((e) => <button key={e} type="button" className="chip" disabled={log.length > 8} onClick={() => setLog([...log, e])}>+ {e}</button>)}
           <button type="button" className="chip" disabled={!log.length} onClick={() => setLog(log.slice(0, -1))}>Undo</button>
         </div>
         <ol className="mt-4 flex min-h-[3rem] max-w-xl flex-wrap items-center gap-x-3 gap-y-1 text-lg">
           {path.slice(1).map((e, i) => (
-            <li key={i} className={bad && i === worst ? "bg-[#b00a4c] px-2 font-bold text-jasmine" : ""}>{e === "end" ? "(stops)" : e}</li>
+            <li key={i} className={bad && i === worst ? "rounded bg-[#c2185b] px-2 font-bold" : ""}>{e === "end" ? "(stops)" : e}</li>
           ))}
         </ol>
         <p className="mt-2 min-h-[3em] max-w-[44ch] text-lg leading-snug" aria-live="polite">
@@ -202,8 +205,8 @@ export function RaceScene({ scene }: { scene: Scene }) {
   return (
     <section {...sceneProps({ ...scene, shape: "circuit" })} data-cars={race.safety ? "safety" : "green"} className="scene">
       <div className="scene-text">
-        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Run the race</h2>
-        <p className="mt-3 max-w-[44ch] leading-snug">A pocket version of Stintcast. Each change plays the rest of the race 3,000 times.</p>
+        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Try it</h2>
+        <p className="mt-3 max-w-[44ch] leading-snug">A small version of Stintcast. Change something and it runs the rest of the race 3,000 times.</p>
         <div className="mt-3 grid max-w-xl gap-x-6 sm:grid-cols-2">
           <label className="block"><span className="font-bold">Lead: {race.gap} seconds</span><input type="range" className="slider" min={0} max={12} value={race.gap} disabled={race.safety} onChange={(e) => setRace({ ...race, gap: +e.target.value })} /></label>
           <label className="block"><span className="font-bold">Laps left: {race.laps}</span><input type="range" className="slider" min={1} max={50} value={race.laps} onChange={(e) => setRace({ ...race, laps: +e.target.value })} /></label>
@@ -213,7 +216,7 @@ export function RaceScene({ scene }: { scene: Scene }) {
           {DRIVERS.map((d, i) => (
             <div key={d.name} className="grid grid-cols-[5rem_1fr_3.2rem] items-center gap-2">
               <dt>{d.name}</dt>
-              <dd className="h-6 bg-aubergine/15"><span className="block h-full origin-left bg-aubergine transition-transform duration-500" style={{ transform: `scaleX(${odds[i] / 100})` }} /></dd>
+              <dd className="h-6 overflow-hidden rounded-full bg-light/15"><span className="block h-full origin-left bg-light transition-transform duration-500" style={{ transform: `scaleX(${odds[i] / 100})` }} /></dd>
               <dd className="text-right font-bold tabular-nums">{Math.round(odds[i])}%</dd>
             </div>
           ))}
@@ -233,17 +236,17 @@ export function DemandScene({ scene }: { scene: Scene }) {
   return (
     <section {...sceneProps(scene)} className="scene">
       <div className="scene-text">
-        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Beat the bill</h2>
-        <p className="mt-3 max-w-[46ch] leading-snug">A made-up factory&apos;s peak demand, month by month. Ask for too much power and you pay for air. Too little and you pay double for the excess.</p>
+        <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">Try it</h2>
+        <p className="mt-3 max-w-[46ch] leading-snug">A made-up factory&apos;s peak demand, month by month. Book too much power and you pay for what you don&apos;t use. Book too little and you pay double for the extra.</p>
         <div className="relative mt-4 flex h-40 max-w-xl items-end gap-1" aria-hidden="true">
           {PEAKS.map((p, i) => (
-            <span key={i} className="relative flex-1 bg-aubergine" style={{ height: `${p}%` }}>
-              <span className="absolute inset-x-0 top-0 bg-[#d6145f] transition-[height] duration-150" style={{ height: `${Math.max(0, (p - c) / p) * 100}%` }} />
+            <span key={i} className="relative flex-1 overflow-hidden rounded-t bg-light/80" style={{ height: `${p}%` }}>
+              <span className="absolute inset-x-0 top-0 bg-[#ff3d8b] transition-[height] duration-150" style={{ height: `${Math.max(0, (p - c) / p) * 100}%` }} />
             </span>
           ))}
-          <span className="absolute inset-x-0 border-t-4 border-jasmine" style={{ bottom: `${c}%` }} />
+          <span className="absolute inset-x-0 border-t-2 border-dawn" style={{ bottom: `${c}%` }} />
         </div>
-        <label className="mt-2 block max-w-xl"><span className="font-bold">Contract: {c} kVA</span><input type="range" className="slider" min={40} max={100} value={c} onChange={(e) => { const v = +e.target.value; setC(v); if (bill(v) === best) burst(); }} /></label>
+        <label className="mt-2 block max-w-xl"><span className="font-bold">Contract: {c} kVA</span><input type="range" className="slider" min={40} max={100} value={c} onChange={(e) => { const v = +e.target.value; setC(v); if (bill(v) === best) { burst(); feel("win"); } }} /></label>
         <p className="min-h-[3em] text-lg leading-snug" aria-live="polite">
           <strong>₹{bill(c).toLocaleString("en-IN")} a year.</strong> {bill(c) === best ? "That's the cheapest there is." : `₹${over.toLocaleString("en-IN")} more than it needs to be.`}
         </p>

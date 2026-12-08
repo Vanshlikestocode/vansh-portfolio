@@ -38,7 +38,7 @@ export const spots: Record<string, Spot> = {
     ask: "One book is on the wrong shelf. Which?",
     items: ["520.9", "523.1", "641.5", "526.8", "530.1", "539.7"],
     answer: 2,
-    why: "641.5 is a cookbook. It's lost among the astronomy and physics.",
+    why: "641.5 is a cookbook. The rest are astronomy and physics.",
   },
   proofspoon: {
     ask: "On this food label, one allergen isn't in capitals. Which?",
@@ -80,7 +80,7 @@ export const spots: Record<string, Spot> = {
     ask: "Which complaint should jump the queue?",
     items: ["My new card hasn't come", "The app keeps logging me out", "₹20,000 left my account and it wasn't me", "Your branch shut early"],
     answer: 2,
-    why: "That one is fraud in progress.",
+    why: "Someone may be stealing from this customer right now.",
   },
   "ai-resume-analyzer": {
     ask: "Which line is hurting this resume?",

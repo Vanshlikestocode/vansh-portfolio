@@ -8,7 +8,7 @@ export interface Tool {
   projects: { slug: string; name: string }[];
 }
 
-const colours = ["#ffb81c", "#ff9dbb", "#8fe0bd", "#ff7657", "#b9a8ff", "#d8e64c"];
+const colours = ["#b69cff", "#8fd3ff", "#ff9fd6", "#9ff0d0", "#ffd0a0", "#cfc4ff"];
 
 /** Every tool is a ball, sized by how many projects use it. Throw them about; pick one to see where it was used. */
 export function Tools({ tools }: { tools: Tool[] }) {
@@ -118,7 +118,7 @@ export function Tools({ tools }: { tools: Tool[] }) {
 
   return (
     <div>
-      <div ref={box} className="relative h-[420px] overflow-hidden border-b-4 border-marigold sm:h-[480px]" role="group" aria-label="Tools I use">
+      <div ref={box} className="relative h-[420px] overflow-hidden border-b border-light/40 sm:h-[480px]" role="group" aria-label="Tools I use">
         {tools.map((t, i) => (
           <button
             key={t.name}
@@ -134,10 +134,10 @@ export function Tools({ tools }: { tools: Tool[] }) {
         ))}
       </div>
       <p className="mt-6 min-h-[6.5em] text-lg leading-relaxed sm:min-h-[4.5em]" aria-live="polite">
-        I&apos;ve used <strong className="text-marigold">{pick.name}</strong> in {pick.projects.length} projects:{" "}
+        I&apos;ve used <strong className="text-dawn">{pick.name}</strong> in {pick.projects.length} projects:{" "}
         {pick.projects.map((p, i) => (
           <span key={p.slug}>
-            <Link href={`/work/${p.slug}`} className="underline decoration-1 underline-offset-4 hover:text-marigold">{p.name}</Link>
+            <Link href={`/work/${p.slug}`} className="underline decoration-1 underline-offset-4 hover:text-dawn">{p.name}</Link>
             {i < pick.projects.length - 1 ? ", " : "."}
           </span>
         ))}

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { feel } from "@/lib/feel";
 import type * as Shapes from "./shapes";
 
 const VERT = `#version 300 es
@@ -9,7 +10,7 @@ in vec4 a; in vec4 b; in float s;
 uniform float T, time, aspect, scale, size, burst, shadow, force;
 uniform vec2 off, ptr, hit, rot, level;
 uniform float cars[6], chaos, bob;
-out float vz; out float vw; out float vf;
+out float vz; out float vw; out float vf; out float vs; out float vy;
 float spk(float w, float lv){
   if(w>5.5) return 1.;
   if(w>3.5) return step((w-4.)*100.+.01, lv);
@@ -40,27 +41,69 @@ void main(){
   d = q-hit; l = length(d)+1e-4;
   q += d/l*burst*(.25+s)*exp(-l*1.1);
   vz = p.z;
-  if(shadow>.5) q += vec2(.07,-.11)*scale*(1.6-p.z*.4);
+  vs = s; vy = p.y;
   gl_Position = vec4(q.x/aspect, q.y, clamp(-p.z*.4,-.98,.98), 1.);
-  gl_PointSize = size*per*(.8+.45*fract(s*17.))*(1.+vw*.2)*(1.-vf*.45)*(shadow>.5?3.4:1.);
+  gl_PointSize = size*per*(.8+.45*fract(s*17.))*(1.+vw*.2)*(1.-vf*.45)*(shadow>.5?16.:1.);
 }`;
 
 const FRAG = `#version 300 es
 precision highp float;
-in float vz; in float vw; in float vf;
-uniform vec3 field, bead, spark; uniform float shadow;
+in float vz; in float vw; in float vf; in float vs; in float vy;
+uniform vec3 field, bead, spark; uniform float shadow, time, dim;
 out vec4 o;
 void main(){
   vec2 c = gl_PointCoord*2.-1.; float r = dot(c,c);
   if(r>1.) discard;
-  if(shadow>.5){ o = vec4(field*.45, .05*(1.-r)); return; }
+  float w = clamp(vw,0.,1.);
+  vec3 deep = field*field*.09 + vec3(.022,.014,.04);
+  // First pass: the light thrown off by each bead.
+  if(shadow>.5){ float g=(1.-r)*(1.-r); o = vec4(mix(bead*.3,spark,w), g*mix(.014,.011,w)*(1.-vf)*(1.-dim)); return; }
   vec3 n = vec3(c.x,-c.y,sqrt(1.-r));
-  float d = dot(n, normalize(vec3(-.45,.7,.6)));
-  vec3 base = mix(bead, spark, clamp(vw,0.,1.));
-  vec3 col = base*(.62+.5*d) + pow(max(d,0.),22.)*.5;
-  col = mix(col, field, clamp(-vz*.8+.02,0.,.72));
-  col = mix(col, field, vf*.6);
-  o = vec4(col, 1.-smoothstep(.75,1.,r));
+  vec3 base = mix(bead, spark, w);
+  float key = max(dot(n, normalize(vec3(-.5,.75,.55))),0.);
+  float fres = pow(1.-n.z, 2.2);
+  // Thin-film colour, like the skin of a soap bubble.
+  vec3 film = .5+.5*cos(6.2832*(fres*.7 + vz*.55 + vy*.45 + n.y*.18 - time*.06 + vec3(0.,.33,.67)));
+  // Two studio softboxes mirrored in the bead.
+  vec3 rf = reflect(vec3(0.,0.,-1.), n);
+  float box = smoothstep(.55,.8,rf.y)*smoothstep(.75,.35,abs(rf.x+.2)) + .5*smoothstep(.7,.9,-rf.x)*smoothstep(.5,.1,abs(rf.y));
+  vec3 col = base*base*(.12+1.05*key) + film*(.34+1.2*fres)*mix(base,vec3(1.),.25) + box*.38 + field*fres*.9;
+  col = mix(col, spark*(.35+.75*key), w*.45);
+  col *= .92+.16*fract(vs*31.);
+  col = mix(col, deep, clamp(-vz*.75+.02,0.,.8));
+  col = mix(col, deep*1.6+field*.08, vf*.7);
+  col = mix(col, deep+field*.05, dim);
+  o = vec4(col, 1.-smoothstep(.72,1.,r));
+}`;
+
+const BG_VERT = `#version 300 es
+void main(){ vec2 p = vec2(gl_VertexID==1?3.:-1., gl_VertexID==2?3.:-1.); gl_Position = vec4(p,0.,1.); }`;
+
+/** The room: deep colour, slow silk of light behind the sculpture, and grain so it never bands. */
+const BG_FRAG = `#version 300 es
+precision highp float;
+uniform vec3 field; uniform vec2 res, off, ptr; uniform float time, dim, wide;
+out vec4 o;
+float silk(vec2 q){
+  q *= 1.15;
+  for(float i=1.;i<5.;i++) q += .55/i*sin(q.yx*i*1.55 + time*.11*i + vec2(0.,1.7*i));
+  return .5+.5*sin(q.x*1.6+q.y*1.9);
+}
+void main(){
+  vec2 p = (gl_FragCoord.xy*2.-res)/res.y;
+  vec3 deep = field*field*.09 + vec3(.022,.014,.04);
+  vec3 turn = mix(field, field.brg, .45);
+  vec2 d = p-off;
+  float glow = exp(-dot(d,d)*.75);
+  float k = silk(p);
+  vec3 col = deep + field*glow*.5 + turn*pow(k,5.)*(.05+.42*glow) + field.gbr*pow(1.-k,9.)*.16*glow;
+  col += field*.10*exp(-7.*dot(p-ptr,p-ptr));
+  // Keep the side the words are on quiet.
+  float a = res.x/res.y;
+  col *= wide>.5 ? mix(.62,1.,smoothstep(-a*.55,a*.18,p.x)) : mix(.5,1.,smoothstep(-.25,.45,p.y));
+  col = mix(col, deep*1.1 + turn*pow(k,5.)*.06, dim);
+  col += (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
+  o = vec4(col,1.);
 }`;
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -123,26 +166,28 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   const ac = new AbortController();
   const on = { signal: ac.signal, passive: true } as const;
 
-  const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    gl.attachShader(prog, sh);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    console.error("beads", gl.getProgramInfoLog(prog), ...(gl.getAttachedShaders(prog) ?? []).map((s) => gl.getShaderInfoLog(s)));
+  const build = (vert: string, frag: string) => {
+    const prog = gl.createProgram()!;
+    for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
+      const sh = gl.createShader(type)!;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      gl.attachShader(prog, sh);
+    }
+    gl.linkProgram(prog);
+    if (gl.getProgramParameter(prog, gl.LINK_STATUS)) return prog;
+    console.error("beads", gl.getProgramInfoLog(prog), ...(gl.getAttachedShaders(prog) ?? []).map((x) => gl.getShaderInfoLog(x)));
     return null;
-  }
-  gl.useProgram(prog);
-  const u = (name: string) => gl.getUniformLocation(prog, name);
-  const U = Object.fromEntries(
-    ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "bob"].map((k) => [k, u(k)]),
-  );
-
+  };
+  const prog = build(VERT, FRAG);
+  const room = build(BG_VERT, BG_FRAG);
+  if (!prog || !room) return null;
+  const at = (p: WebGLProgram, names: string[]) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(p, k)]));
+  const U = at(prog, ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "bob", "dim"]);
+  const R = at(room, ["field", "res", "off", "ptr", "time", "dim", "wide"]);
+  const empty = gl.createVertexArray();
   const CARS = gl.getUniformLocation(prog, "cars");
-  const N = window.innerWidth < 768 ? 5500 : 10000;
+  const N = window.innerWidth < 768 ? 10000 : 24000;
   const vbo = (d: Float32Array) => {
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -155,14 +200,13 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     return bufs.get(shape)!;
   };
   const seeds = vbo(Float32Array.from({ length: N }, (_, i) => (i * 0.61803) % 1));
-  const bind = (name: string, buf: WebGLBuffer | null, size: number) => {
+  const bind = (name: string, buf: WebGLBuffer | null, size: number, every = 1) => {
     const loc = gl.getAttribLocation(prog, name);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, every * size * 4, 0);
   };
   bind("s", seeds, 1);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   const lookOf = (el: HTMLElement): Look => ({
     shape: el.dataset.shape!,
@@ -181,13 +225,22 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     });
     if (scenes.length) {
       carry = { look: seen ?? { ...scenes[0].look, shape: "dust" }, at: performance.now() };
-      for (const s of scenes) bufOf(s.look.shape);
+      // Build the later shapes one at a time, so the page never stalls.
+      const todo = scenes.slice(1).map((s) => s.look.shape);
+      const next = () => {
+        const shape = todo.shift();
+        if (!shape || ac.signal.aborted) return;
+        bufOf(shape);
+        window.setTimeout(next, 60);
+      };
+      window.setTimeout(next, 400);
     }
     shown = -1;
     spinX = spinY = velX = velY = 0;
     wake();
   };
 
+  let dim = 0;
   let W = 1, H = 1, dpr = 1;
   const resize = () => {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -208,7 +261,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   let spinX = 0, spinY = 0, velX = 0, velY = 0;
   const free = (t: EventTarget | null) => {
     const el = t as Element;
-    return !!el.closest?.("[data-scene]") && !el.closest("a,button,input,select,label,textarea,[data-nodrag]");
+    return !!el.closest?.("[data-scene]:not([data-dim])") && !el.closest("a,button,input,select,label,textarea,[data-nodrag]");
   };
   window.addEventListener("pointerdown", (e) => {
     if (!free(e.target) || still.matches || e.button) return;
@@ -246,14 +299,18 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   };
   window.addEventListener("beads:burst", () => burst(centre()), on);
   window.addEventListener("click", (e) => {
-    if (!dragged && free(e.target)) burst(toScene(e as PointerEvent));
+    if (!dragged && free(e.target)) {
+      burst(toScene(e as PointerEvent));
+      feel("burst");
+    }
   }, on);
 
   const wide = () => W >= 1024;
   // html[data-portrait] centres the beads, for taking stills of them.
   const centre = (): [number, number] => "portrait" in document.documentElement.dataset ? [0, 0] : (wide() ? [(W / H) * 0.49, -0.06] : [0, 1 - (band()[0] + band()[1]) / H]);
-  /** On phones, the pixels between the menu and the text. */
-  const band = () => [70, Math.max(window.innerHeight - 475, 235)];
+  /** On phones, the pixels between the menu and the text of the scene in view. */
+  let textTop = Math.max(window.innerHeight - 475, 235);
+  const band = () => [70, textTop];
 
   let shown = -1;
   let raf = 0;
@@ -304,9 +361,9 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     const quiet = still.matches;
     if (shown < 0 || quiet || Math.abs(pos - shown) > 1.5) shown = quiet ? Math.round(pos) : pos;
     else shown = mix(shown, pos, 1 - Math.exp(-dt / 110));
-    const at = Math.min(scenes.length - 1, Math.floor(shown));
-    const i = scenes[at];
-    const j = scenes[Math.min(scenes.length - 1, at + 1)];
+    const k0 = Math.min(scenes.length - 1, Math.floor(shown));
+    const i = scenes[k0];
+    const j = scenes[Math.min(scenes.length - 1, k0 + 1)];
     const near = scenes[Math.min(scenes.length - 1, Math.round(shown))];
 
     // Pick up whatever the page changed.
@@ -336,7 +393,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
       if (Math.abs(velX) < 0.004) spinX = mix(spinX, home, 1 - Math.exp(-dt / 1800));
     }
 
-    let A = i.look, B = j.look, t = shown - at, lvA = i.level, lvB = j.level, chaos = 0.5;
+    let A = i.look, B = j.look, t = shown - k0, lvA = i.level, lvB = j.level, chaos = 0.5;
     const age = (now - near.since) / 750;
     const swap = carry ? (now - carry.at) / 1300 : 1;
     if (carry && swap < 1 && !quiet) {
@@ -358,8 +415,10 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
       return [yaw + extra + (l.shape === "globe" && !quiet ? now * 0.00012 : 0), pitch, scale];
     };
     const p = mix3(spin(A, A === i.look ? i.yaw : near.yaw), spin(B, B === j.look ? j.yaw : near.yaw), t * t * (3 - 2 * t));
+    const words = near.el.querySelector<HTMLElement>(".scene-text > *");
+    if (words) textTop = mix(textTop, Math.max(235, words.offsetTop), quiet ? 1 : 1 - Math.exp(-dt / 220));
     const c = centre();
-    const fit = wide() ? Math.min(1, (W / H) * 0.6) : Math.min((W / H) * 0.92, ((band()[1] - band()[0]) / H) * 1.08);
+    const fit = wide() ? Math.min(1, (W / H) * 0.6) : Math.min((W / H) * 0.92, ((band()[1] - band()[0]) / H) * 0.98);
     // Colours swap quickly: the halfway mix of two fields is mud.
     const c01 = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
     const tint = c01 * c01 * (3 - 2 * c01);
@@ -367,15 +426,32 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     const x = (now - hitAt) / 170;
     driveCars(near.el.dataset.cars, now, quiet ? 0 : dt);
 
-    gl.clearColor(field[0], field[1], field[2], 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    dim = mix(dim, Number(near.el.dataset.dim ?? 0), quiet ? 1 : 1 - Math.exp(-dt / 200));
+    const time = quiet ? 0 : (now / 1000) % 1000;
+
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.useProgram(room);
+    gl.bindVertexArray(empty);
+    gl.uniform3fv(R.field, field);
+    gl.uniform2f(R.res, canvas.width, canvas.height);
+    gl.uniform2f(R.off, c[0], c[1]);
+    gl.uniform2f(R.ptr, ptr[0], ptr[1]);
+    gl.uniform1f(R.time, time);
+    gl.uniform1f(R.dim, dim);
+    gl.uniform1f(R.wide, wide() ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    gl.useProgram(prog);
+    gl.uniform1f(U.dim, dim);
     bind("a", bufOf(A.shape), 4);
     bind("b", bufOf(B.shape), 4);
     gl.uniform1f(U.T, t);
-    gl.uniform1f(U.time, quiet ? 0 : (now / 1000) % 1000);
+    gl.uniform1f(U.time, time);
     gl.uniform1f(U.aspect, W / H);
     gl.uniform1f(U.scale, p[2] * fit);
-    gl.uniform1f(U.size, 0.034 * Math.sqrt(10000 / N) * p[2] * fit * (H / 2) * dpr);
+    gl.uniform1f(U.size, 0.034 * Math.sqrt(11500 / N) * p[2] * fit * (H / 2) * dpr);
     gl.uniform1f(U.burst, x < 14 ? 1.3 * x * Math.exp(1 - x) : 0);
     gl.uniform1f(U.force, quiet ? 0 : 1);
     gl.uniform1f(U.chaos, chaos);
@@ -390,11 +466,17 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     gl.uniform3fv(U.bead, mix3(A.bead, B.bead, tint));
     gl.uniform3fv(U.spark, mix3(A.spark, B.spark, tint));
 
-    gl.uniform1f(U.shadow, 1);
-    gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.enable(gl.BLEND);
-    gl.drawArrays(gl.POINTS, 0, N / 2);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    if (dim < 0.7) {
+      // Every eighth bead glows, which is enough and keeps it quick.
+      const parts = [["a", bufOf(A.shape), 4], ["b", bufOf(B.shape), 4], ["s", seeds, 1]] as const;
+      for (const [name, buf, size] of parts) bind(name, buf, size, 8);
+      gl.uniform1f(U.shadow, 1);
+      gl.drawArrays(gl.POINTS, 0, N / 8);
+      for (const [name, buf, size] of parts) bind(name, buf, size);
+    }
     gl.uniform1f(U.shadow, 0);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -424,6 +506,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     cancelAnimationFrame(raf);
     for (const b of [...bufs.values(), seeds]) gl.deleteBuffer(b);
     gl.deleteProgram(prog);
+    gl.deleteProgram(room);
   };
   return { rescan, stop };
 }

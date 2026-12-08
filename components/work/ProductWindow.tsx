@@ -25,7 +25,7 @@ export function ProductWindow({ slug, name, image, demo, clip, embed }: { slug: 
       >
         <div
           ref={tilt}
-          className={`relative mx-auto overflow-hidden bg-aubergine shadow-[0_2rem_5rem_rgb(43_10_48/0.35)] transition-transform duration-300 ease-out ${live ? (phone ? "h-[min(780px,85svh)] w-full max-w-[390px]" : "h-[min(860px,85svh)]") : "aspect-[960/532] max-w-6xl"}`}
+          className={`relative mx-auto overflow-hidden rounded-2xl bg-night shadow-[0_0_0_1px_rgb(255_255_255/0.18),0_2rem_7rem_rgb(0_0_0/0.6)] transition-transform duration-300 ease-out ${live ? (phone ? "h-[min(780px,85svh)] w-full max-w-[390px]" : "h-[min(860px,85svh)]") : "aspect-[960/532] max-w-6xl"}`}
         >
           {live ? (
             <iframe src={demo} title={`${name}, live`} className="size-full bg-white" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />

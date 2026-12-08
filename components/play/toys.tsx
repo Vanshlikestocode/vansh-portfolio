@@ -43,7 +43,7 @@ const kpNote = (kp: number) =>
   kp < 5 ? "Unsettled. Northern Scandinavia and Alaska get a show." :
   kp < 7 ? "A geomagnetic storm. Worth a drive in Scotland." :
   kp < 9 ? "A severe storm. The lights reach far south of usual." :
-  "The biggest there is, like May 2024.";
+  "The top of the scale, like May 2024.";
 
 export const toys: Record<string, { start: ToyState; Controls: (p: ControlProps) => ReactNode }> = {
   "sign-it-back": choices("Change the handshape", [
@@ -55,14 +55,14 @@ export const toys: Record<string, { start: ToyState; Controls: (p: ControlProps)
     { name: "Fist", shape: "fist", note: "A closed fist." },
   ], 1),
   coverproof: choices("Check a sentence", [
-    { name: "A wrong number", shape: "letter:4", note: "“The test found 22 events an hour.” Struck out: the source doesn't say 22." },
-    { name: "A twisted fact", shape: "letter:9", note: "“Oxygen was never needed.” Struck out: the source says it was." },
-    { name: "The truth", shape: "letter:-1", note: "“Covered at 15 events or more.” Kept: the source says exactly this." },
+    { name: "Wrong number", shape: "letter:4", note: "“The test found 22 events an hour.” Crossed out. The source doesn't say 22." },
+    { name: "Wrong fact", shape: "letter:9", note: "“Oxygen was never needed.” Crossed out. The source says it was." },
+    { name: "True", shape: "letter:-1", note: "“Covered at 15 events or more.” Kept. The source says this." },
   ], 0),
   stintcast: choices("Change the race", [
-    { name: "Green flag", shape: "circuit", cars: "green", note: "Racing. The gaps hold." },
-    { name: "Safety car", shape: "circuit", cars: "safety", note: "Everyone slows and bunches up. Any lead is gone." },
-    { name: "Rain", shape: "circuit", cars: "rain", note: "Slower, messier, and the field spreads out." },
+    { name: "Green flag", shape: "circuit", cars: "green", note: "Normal racing." },
+    { name: "Safety car", shape: "circuit", cars: "safety", note: "Everyone slows down and bunches up, so the leader loses the gap." },
+    { name: "Rain", shape: "circuit", cars: "rain", note: "Everyone slows down and the cars spread out." },
   ], 0),
   "aurora-odds": {
     start: { shape: "globe", level: 3, note: kpNote(3) },
@@ -82,15 +82,15 @@ export const toys: Record<string, { start: ToyState; Controls: (p: ControlProps)
     ),
   },
   tracewise: {
-    start: { shape: "sessions:10,0.26", note: "One session spiked, then stopped. No error was logged." },
+    start: { shape: "sessions:10,0.26", note: "The pink one stopped early without logging an error." },
     Controls: ({ state, set }) => (
-      <Panel label="Seventeen sessions, one broken" note={state.note}>
+      <Panel label="One of these 17 sessions failed" note={state.note}>
         <Pick
           on={false}
           onClick={() => {
             const now = Number(state.shape.split(/[:,]/)[1]);
             const row = (now + 3 + Math.floor(Math.random() * 11)) % 17;
-            set({ shape: `sessions:${row},${(Math.random() * 1.2 - 0.6).toFixed(2)}`, note: `Found it again: session ${row + 1}.` });
+            set({ shape: `sessions:${row},${(Math.random() * 1.2 - 0.6).toFixed(2)}`, note: `Found it: session ${row + 1}.` });
           }}
         >
           Break another one

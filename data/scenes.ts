@@ -9,74 +9,63 @@ export interface Scene {
   spark: string;
 }
 
-/** Colours per scene: text on `field` is always aubergine (4.5:1 or better). */
-export const heroScene: Scene = { shape: "hand", field: "#ffb81c", bead: "#d6145f", spark: "#2b0a30" };
+/** Colours per scene: `field` is the light in the room, `bead` and `spark` what it falls on. */
+export const heroScene: Scene = { shape: "hand", field: "#7a3cff", bead: "#e6dcff", spark: "#ffffff" };
 export const endScene: Scene = heroScene;
 
 export interface LeadScene extends Scene {
   slug: string;
   line: string;
-  figure: string;
-  figureLabel: string;
-  miss: string;
+  /** How well it works, good or bad. */
+  note: string;
 }
 
-/** The lead projects. Every figure and miss is taken from data/projects.ts. */
+/** The lead projects. Every figure is taken from data/projects.ts. */
 export const leadScenes: LeadScene[] = [
   {
     slug: "sign-it-back",
     shape: "vsign",
-    field: "#ff9dbb",
-    bead: "#7a1fa2",
-    spark: "#2b0a30",
-    line: "Practise Indian Sign Language with your webcam and see which part of the sign to fix.",
-    figure: "262",
-    figureLabel: "words to practise, all on your own device",
-    miss: "On recording sessions it has never seen, its first guess is right 47% of the time.",
+    field: "#ff2f7d",
+    bead: "#c9a0ff",
+    spark: "#ffffff",
+    line: "Learn Indian Sign Language with your webcam. It watches your hands and tells you what to fix.",
+    note: "It knows 262 words. On recordings it hadn't seen before, it named the right sign 47% of the time.",
   },
   {
     slug: "coverproof",
     shape: "letter",
-    field: "#8fe0bd",
-    bead: "#0a5a48",
-    spark: "#f0283c",
-    line: "Writes appeals for denied Medicare claims and strikes out any sentence it can't back up.",
-    figure: "1,195",
-    figureLabel: "Medicare policies it searches and cites",
-    miss: "Its top ten results hold a relevant policy 72% of the time.",
+    field: "#00b894",
+    bead: "#d8fff0",
+    spark: "#ff3b5c",
+    line: "When Medicare turns down a claim, this writes the appeal. Any sentence it can't back up gets crossed out.",
+    note: "It searches 1,195 Medicare policies. One that applies is in its top ten results 72% of the time.",
   },
   {
     slug: "stintcast",
     shape: "circuit",
-    field: "#ff7657",
-    bead: "#3a0d3f",
-    spark: "#fff3b0",
-    line: "Plays out the rest of a Formula 1 race thousands of times to show who can still win.",
-    figure: "30%",
-    figureLabel: "lower error on the winner at half distance, over 83 races",
-    miss: "Abu Dhabi 2026: Verstappen won as its fourth pick, at 11%.",
+    field: "#ff4a1c",
+    bead: "#8d7f9e",
+    spark: "#fff0a8",
+    line: "Simulates the rest of a Formula 1 race thousands of times to work out who can still win.",
+    note: "I tested it on 83 past races. It gave Verstappen an 11% chance at Abu Dhabi 2026, and Verstappen won.",
   },
   {
     slug: "aurora-odds",
     shape: "globe",
-    field: "#b9a8ff",
-    bead: "#2e1a7a",
-    spark: "#6bffb0",
-    line: "Your odds of seeing the northern lights tonight, hour by hour, from live solar wind.",
-    figure: "104,262",
-    figureLabel: "past hours re-forecast to test it",
-    miss: "Four to seven hours ahead, it loses on real sightings.",
+    field: "#2f4dff",
+    bead: "#7f9bff",
+    spark: "#4dffa6",
+    line: "Shows your chances of seeing the northern lights tonight, hour by hour.",
+    note: "I tested it on 104,262 past hours. It's good for the next hour, and poor four to seven hours out.",
   },
   {
     slug: "tracewise",
     shape: "sessions",
-    field: "#d8e64c",
-    bead: "#3a0d3f",
-    spark: "#e0115f",
-    line: "Finds the failures in server logs that never print an error.",
-    figure: "91%",
-    figureLabel: "of its alerts are real, over 230,025 unseen sessions",
-    miss: "At that threshold it still misses about one failure in four.",
+    field: "#00a8c8",
+    bead: "#8fe3f2",
+    spark: "#ff3d8b",
+    line: "Finds problems in server logs that never show up as an error.",
+    note: "When it raises an alert, it's right 91% of the time. It still misses about one failure in four.",
   },
 ];
 
@@ -106,14 +95,12 @@ const shapes: Record<string, string> = {
   "sales-data-dashboard": "bars",
   "portfolio-v1": "window",
 };
-const beads = ["#3a0d3f", "#7a123f", "#0a4a4a", "#2e1a7a"];
 
 /** Every project has its own sculpture and colours. */
 export function projectScene(p: Project): Scene {
   const lead = leadScenes.find((s) => s.slug === p.slug);
   if (lead) return lead;
-  const order = Object.keys(shapes).indexOf(p.slug);
-  return { shape: shapes[p.slug] ?? "hand", field: p.accent, bead: beads[(order + beads.length) % beads.length], spark: "#fff6fa" };
+  return { shape: shapes[p.slug] ?? "hand", field: p.accent, bead: p.accent, spark: "#ffffff" };
 }
 
 /** Attributes the bead canvas reads from a section. */

@@ -17,10 +17,10 @@ export function LeadScene({ scene, project }: { scene: Lead; project: Project })
         <p className="mt-3 max-w-[38ch] text-lg leading-snug sm:text-xl">{scene.line}</p>
         <toy.Controls state={state} set={set} />
         <p className="mt-5 max-w-[52ch] leading-snug">
-          <strong>{scene.figure}</strong> {scene.figureLabel}. {scene.miss}
+          {scene.note}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href={`/work/${project.slug}`} className="btn btn-solid">Step inside</Link>
+          <Link href={`/work/${project.slug}`} className="btn btn-solid">Details</Link>
           <a href={project.links.demo} className="btn btn-line" target="_blank" rel="noopener noreferrer">Open the app</a>
         </div>
       </div>

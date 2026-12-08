@@ -30,6 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   };
 }
 
+const calm = (field: string) => ({ ...sceneProps({ shape: "dust", field, bead: field, spark: field }), "data-dim": "0.75" });
 const cards = ["#ffb81c", "#ff9dbb", "#8fe0bd", "#b9a8ff", "#d8e64c", "#ff8f75"];
 
 export default async function ProjectPage({ params }: PageProps<"/work/[slug]">) {
@@ -58,7 +59,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
       </section>
 
       {(project.image || project.preview) && (
-        <section className="relative bg-aubergine px-4 py-20 text-jasmine sm:px-10 lg:px-16 lg:py-28" data-dark="">
+        <section {...calm(scene.field)} className="relative px-4 py-20 sm:px-10 lg:px-16 lg:py-28">
           {project.image ? (
             <ProductWindow slug={slug} name={project.name} image={still} demo={demo} clip={!!demo} embed={embeddable.has(slug)} />
           ) : (
@@ -68,7 +69,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
         </section>
       )}
 
-      <section {...sceneProps({ shape: "dust", field: "#f3dce8", bead: "#8a6b8f", spark: "#8a6b8f" })} className="scene">
+      <section {...sceneProps({ shape: "dust", field: "#5d4f78", bead: "#7d7290", spark: "#7d7290" })} className="scene">
         <div className="scene-text">
           <h2 className="mb-4 text-2xl font-bold">The problem</h2>
           <LitText text={project.problem} />
@@ -77,20 +78,20 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
 
       <section {...sceneProps(scene)} data-yaw="0.8" className="scene">
         <div className="scene-text">
-          <h2 className="mb-4 text-2xl font-bold">So I built this</h2>
+          <h2 className="mb-4 text-2xl font-bold">What I built</h2>
           <p className="max-w-[46ch] text-lg leading-snug lg:text-[1.55rem]">{project.solution}</p>
         </div>
       </section>
 
-      <Play slug={slug} name={project.name} spot={spot} scene={scene} />
+      <Play slug={slug} spot={spot} scene={scene} />
 
       {project.architecture && (
-        <PipelineScene nodes={project.architecture} colours={{ field: "#7fd6f7", bead: "#bfe9fa", spark: "#d6145f" }} />
+        <PipelineScene nodes={project.architecture} colours={{ field: "#2a7bff", bead: "#3f5f99", spark: "#ff5fa8" }} />
       )}
 
-      {guess && <GuessScene rounds={[guess]} title="Guess the score" colours={{ field: "#ffb81c", bead: "#ffdc85", spark: "#d6145f" }} />}
+      {guess && <GuessScene rounds={[guess]} title="Guess the score" colours={{ field: "#9a3cff", bead: "#5a3f86", spark: "#ffc27a" }} />}
 
-      <section className="relative bg-jasmine px-5 py-24 sm:px-10 lg:px-16 lg:py-32">
+      <section {...calm(scene.field)} className="relative px-5 py-24 sm:px-10 lg:px-16 lg:py-32">
         {project.metrics && (
           <dl className="mb-20 flex flex-wrap gap-x-16 gap-y-8">
             {project.metrics.map((m) => (
@@ -109,19 +110,19 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
 
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
           <div className="self-start lg:sticky lg:top-28">
-            <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">What I learned</h2>
+            <h2 className="display text-[clamp(2.2rem,4.6vw,4.6rem)]">The details</h2>
             <p className="mt-6 max-w-[44ch] text-lg">Built with {project.technologies.join(", ")}.</p>
           </div>
           <ol className="stack">
             {project.details.map((d, i) => (
-              <li key={d} style={{ backgroundColor: cards[i % cards.length], top: `calc(6rem + ${i * 0.9}rem)` }}>{d}</li>
+              <li key={d} style={{ "--c": cards[i % cards.length], top: `calc(6rem + ${i * 0.9}rem)` } as React.CSSProperties}>{d}</li>
             ))}
           </ol>
         </div>
 
-        <h2 className="mt-24 text-2xl font-bold">Everything it does</h2>
-        <ul className="mt-4 grid gap-x-12 border-t-2 border-aubergine sm:grid-cols-2">
-          {project.features.map((f) => <li key={f.label} className="border-b border-aubergine/25 py-3 text-lg">{f.label}</li>)}
+        <h2 className="mt-24 text-2xl font-bold">Features</h2>
+        <ul className="mt-4 grid gap-x-12 border-t-2 border-light/60 sm:grid-cols-2">
+          {project.features.map((f) => <li key={f.label} className="border-b border-light/20 py-3 text-lg">{f.label}</li>)}
         </ul>
       </section>
 
@@ -131,7 +132,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
           <h2 className="display mt-2 text-[clamp(2.3rem,5.4vw,5.6rem)] [overflow-wrap:anywhere]">{next.name}</h2>
           <p className="mt-4 max-w-[38ch] text-lg leading-snug sm:text-xl">{next.subtitle}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={`/work/${next.slug}`} className="btn btn-solid">Go there</Link>
+            <Link href={`/work/${next.slug}`} className="btn btn-solid">Open project</Link>
             <Link href="/#projects" className="btn btn-line">All projects</Link>
           </div>
         </div>
@@ -140,7 +141,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
   );
 }
 
-function Play({ slug, name, spot, scene }: { slug: string; name: string; spot?: Spot; scene: Scene }) {
+function Play({ slug, spot, scene }: { slug: string; spot?: Spot; scene: Scene }) {
   switch (slug) {
     case "coverproof":
       return <CiteScene scene={scene} />;
@@ -151,11 +152,11 @@ function Play({ slug, name, spot, scene }: { slug: string; name: string; spot?: 
     case "demandfit":
       return <DemandScene scene={scene} />;
     case "aurora-odds":
-      return <ToyScene slug={slug} scene={scene} title="Start a storm" />;
+      return <ToyScene slug={slug} scene={scene} title="Try it" />;
     case "sign-it-back":
     case "air-control":
-      return <ToyScene slug="sign-it-back" scene={scene} title="Move the hand" />;
+      return <ToyScene slug="sign-it-back" scene={scene} title="Try it" />;
     default:
-      return spot ? <SpotScene spot={spot} scene={scene} name={name} /> : null;
+      return spot ? <SpotScene spot={spot} scene={scene} /> : null;
   }
 }
