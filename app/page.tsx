@@ -14,10 +14,8 @@ import { endScene, leadScenes, sceneProps } from "@/data/scenes";
 import { site } from "@/data/site";
 
 const all = projects.filter((p) => p.slug !== "portfolio-v1");
-// The ones with something to watch go in front.
 const wall: WallItem[] = all
-  .map((p) => ({ slug: p.slug, name: p.name, accent: p.accent, image: `/wall/${p.image?.match(/([\w-]+)\.\w+$/)?.[1] ?? p.slug}.webp`, clip: !!p.links.demo && p.slug !== "queueless" }))
-  .sort((a, b) => Number(b.clip || b.slug === "queueless") - Number(a.clip || a.slug === "queueless"));
+  .map((p) => ({ slug: p.slug, name: p.name, accent: p.accent, image: `/wall/${p.image?.match(/([\w-]+)\.\w+$/)?.[1] ?? p.slug}.webp`, clip: !!p.links.demo && p.slug !== "queueless" }));
 const names = [...new Set(all.flatMap((p) => p.technologies))];
 const tools: Tool[] = names
   .map((name) => ({ name, projects: all.filter((p) => p.technologies.includes(name)).map(({ slug, name: n }) => ({ slug, name: n })) }))
@@ -45,7 +43,7 @@ export default function Home() {
 
       <section id="projects" className="relative overflow-hidden py-24 lg:py-32">
         <h2 className="display px-5 text-[clamp(2.4rem,5.4vw,5.2rem)] sm:px-10 lg:px-16">All {all.length} projects</h2>
-        <p className="mt-3 px-5 text-lg sm:px-10 sm:text-xl lg:px-16">Drag the wall to spin it.</p>
+        <p className="mt-3 px-5 text-lg sm:px-10 sm:text-xl lg:px-16"><span className="max-lg:hidden pointer-coarse:hidden">Drag the wall to spin it.</span><span className="lg:pointer-fine:hidden">Swipe to see them all.</span></p>
         <Wall items={wall} />
         <details className="mt-14 px-5 sm:px-10 lg:px-16">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-bold underline underline-offset-4">See them as a list</summary>

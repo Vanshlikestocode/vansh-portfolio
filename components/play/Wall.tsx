@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 export interface WallItem {
   slug: string;
@@ -12,7 +12,18 @@ export interface WallItem {
   clip: boolean;
 }
 
-/** Every project on the inside of a slowly turning drum. Drag to spin it; the one in front plays. */
+// Kept in step with the media query in globals.css.
+const FLAT = "(max-width: 1023px), (pointer: coarse)";
+const watchFlat = (f: () => void) => {
+  const mq = window.matchMedia(FLAT);
+  mq.addEventListener("change", f);
+  return () => mq.removeEventListener("change", f);
+};
+
+/**
+ * Every project, best first, on the inside of a slowly turning drum. Drag to spin it; hover to play one.
+ * Phones and tablets get a flat strip instead, which the browser scrolls by itself.
+ */
 export function Wall({ items }: { items: WallItem[] }) {
   const box = useRef<HTMLDivElement>(null);
   const nudge = useRef<(by: number) => void>(null);
@@ -20,18 +31,31 @@ export function Wall({ items }: { items: WallItem[] }) {
   const cols = Math.ceil(items.length / rows);
   const step = 360 / cols;
   /** Column and row of tile i; the second row sits half a tile across. */
-  const spot = (i: number) => ({ col: (i % cols) + Math.floor(i / cols) / 2, row: Math.floor(i / cols) });
+  const spot = (i: number) => ({ col: Math.floor(i / rows) + (i % rows) / 2, row: i % rows });
+  const flat = useSyncExternalStore(watchFlat, () => window.matchMedia(FLAT).matches, () => false);
 
   useEffect(() => {
     const el = box.current!;
     const drum = el.querySelector<HTMLElement>(".drum")!;
+    // Every picture is fetched before the wall comes into view, so none of them pops in.
+    const early = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      drum.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
+      early.disconnect();
+    }, { rootMargin: "300% 0px" });
+    early.observe(el);
+    if (flat) {
+      nudge.current = (by) => el.scrollBy({ left: Math.sign(by) * el.clientWidth * 0.8, behavior: "smooth" });
+      return () => early.disconnect();
+    }
+
     const tiles = ([...drum.children] as HTMLElement[]).map((tile) => ({
-      tile, at: Number(tile.dataset.at), screen: tile.querySelector("canvas"), off: 180, shown: true,
+      tile, at: Number(tile.dataset.at), shown: true,
     }));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ac = new AbortController();
     const on = { signal: ac.signal };
-    let angle = 0, speed = 0, way = 1, goal: number | null = null;
+    let angle = step, speed = 0, way = 1, goal: number | null = null;
     let tilt = 0, aim = 0;
     let drag: { x: number; far: number } | null = null;
     let moved = false;
@@ -39,26 +63,31 @@ export function Wall({ items }: { items: WallItem[] }) {
     let last = 0;
 
     // Chrome drops the whole page to 30 frames a second while a 30 fps <video> is on show, so it is copied to a canvas.
-    const films = new Map<HTMLCanvasElement, HTMLVideoElement>();
-    let front: HTMLCanvasElement | null = null;
+    const screen = Object.assign(document.createElement("canvas"), { width: 640, height: 355, ariaHidden: "true" });
+    const film = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true });
     let frame = -1;
-    const play = (screen: HTMLCanvasElement | null) => {
-      if (screen !== front) {
-        if (front) films.get(front)?.pause();
-        front = screen;
-        frame = -1;
-      }
-      if (!screen) return;
-      let film = films.get(screen);
-      if (!film) {
-        film = Object.assign(document.createElement("video"), { src: `/clips/${screen.dataset.clip}.mp4`, muted: true, loop: true, playsInline: true });
-        films.set(screen, film);
-      }
-      if (film.paused) film.play().catch(() => {});
-      if (film.readyState < 2 || film.currentTime === frame) return;
+    const play = (link: HTMLElement | null) => {
+      screen.remove();
+      film.pause();
+      frame = -1;
+      if (!link?.dataset.clip || still) return;
+      film.src = `/clips/${link.dataset.clip}.mp4`;
+      film.play().catch(() => {});
+      screen.dataset.for = link.dataset.clip;
+    };
+    const roll = () => {
+      if (film.paused || film.readyState < 2 || film.currentTime === frame) return;
+      // It goes up with its first frame, so the picture underneath never flashes.
+      if (frame < 0) drum.querySelector(`[data-clip="${screen.dataset.for}"] img`)?.after(screen);
       frame = film.currentTime;
       screen.getContext("2d", { alpha: false })!.drawImage(film, 0, 0, screen.width, screen.height);
     };
+    let over: HTMLElement | null = null;
+    el.addEventListener("pointerover", (e) => {
+      const link = (e.target as Element).closest<HTMLElement>("[data-clip]");
+      if (link !== over) play((over = link));
+    }, on);
+    el.addEventListener("pointerleave", () => play((over = null)), on);
 
     const turn = (now: number) => {
       const dt = Math.min(50, now - last || 16);
@@ -74,30 +103,19 @@ export function Wall({ items }: { items: WallItem[] }) {
       tilt += (aim - tilt) * (1 - Math.exp(-dt / 160));
       // Only the drum is touched each frame: setting a CSS variable here would restyle all 28 tiles.
       drum.style.transform = `translateZ(calc(var(--r) * 0.62)) rotateX(${tilt.toFixed(3)}deg) rotateY(${angle.toFixed(3)}deg)`;
-      let near: (typeof tiles)[number] | null = null;
       for (const t of tiles) {
-        t.off = Math.abs((((angle - t.at + 180) % 360) + 360) % 360 - 180);
-        const show = t.off < 75;
+        const show = Math.abs((((angle - t.at + 180) % 360) + 360) % 360 - 180) < 75;
         if (show !== t.shown) t.tile.style.visibility = (t.shown = show) ? "" : "hidden";
-        if (t.screen && t.off < 25 && (!near || t.off < near.off)) near = t;
       }
-      if (!still) play(near?.screen ?? null);
+      roll();
       raf = requestAnimationFrame(turn);
     };
     const io = new IntersectionObserver(([e]) => {
       cancelAnimationFrame(raf);
       if (e.isIntersecting) raf = requestAnimationFrame(turn);
-      else play(null);
+      else play((over = null));
     });
     io.observe(el);
-    // Every picture is fetched before the wall comes into view, so none of them pops in.
-    const early = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      drum.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
-      early.disconnect();
-    }, { rootMargin: "300% 0px" });
-    early.observe(el);
-
     nudge.current = (by) => { goal = (goal ?? angle) + by; };
     el.addEventListener("pointerdown", (e) => {
       if (e.button) return;
@@ -131,11 +149,13 @@ export function Wall({ items }: { items: WallItem[] }) {
     return () => {
       ac.abort();
       play(null);
+      drum.style.transform = "";
+      tiles.forEach((t) => { t.tile.style.visibility = ""; });
       io.disconnect();
       early.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [items]);
+  }, [items, flat, step]);
 
   return (
     <div>
@@ -147,9 +167,8 @@ export function Wall({ items }: { items: WallItem[] }) {
             const at = col * step > 180 ? col * step - 360 : col * step;
             return (
               <li key={p.slug} data-at={at} style={{ "--at": `${at}deg`, "--row": row } as React.CSSProperties}>
-                <Link href={`/work/${p.slug}`} draggable={false} style={{ backgroundColor: p.accent }}>
+                <Link href={`/work/${p.slug}`} data-clip={p.clip ? p.slug : undefined} draggable={false} style={{ backgroundColor: p.accent }}>
                   <Image src={p.image} alt="" width={800} height={444} unoptimized draggable={false} />
-                  {p.clip && <canvas data-clip={p.slug} width={640} height={355} aria-hidden="true" />}
                   <span>{p.name}</span>
                 </Link>
               </li>

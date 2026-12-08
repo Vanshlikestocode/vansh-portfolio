@@ -197,7 +197,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   const R = at(room, ["field", "res", "off", "ptr", "time", "dim", "wide"]);
   const empty = gl.createVertexArray();
   const CARS = gl.getUniformLocation(prog, "cars");
-  const N = window.innerWidth < 768 ? 10000 : 24000;
+  const N = window.innerWidth < 768 ? 8000 : 24000;
   const vbo = (d: Float32Array) => {
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -284,14 +284,17 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   let dim = 0;
   let W = 1, H = 1, dpr = 1;
   /** How sharp to draw. Comes down until the screen keeps up. */
-  let sharp = window.innerWidth < 768 ? 2 : 1.5;
+  let sharp = 1.5;
   let slow = 0, frames = 0;
   const resize = () => {
     dpr = Math.min(window.devicePixelRatio || 1, sharp);
     W = canvas.clientWidth;
     H = canvas.clientHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    const [w, h] = [Math.round(W * dpr), Math.round(H * dpr)];
+    // Phones resize the window whenever the address bar moves, and setting a size wipes the canvas even if it's the same.
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w;
+    canvas.height = h;
     gl.viewport(0, 0, canvas.width, canvas.height);
     wake();
   };
@@ -376,7 +379,8 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
 
   /** Continuous scene index, or null when opaque sections cover the canvas. */
   const position = () => {
-    const vh = window.innerHeight;
+    // Not the window: that changes height with the address bar.
+    const vh = H;
     let pos = 0;
     let visible = false;
     scenes.forEach(({ el }, i) => {
@@ -387,11 +391,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
         if (t > 0) pos = i - 1 + t;
       }
       // Text animates in once its scene has arrived.
-      const there = r.top < vh * 0.62;
-      if (there !== "in" in el.dataset) {
-        if (there) el.dataset.in = "";
-        else delete el.dataset.in;
-      }
+      if (r.top < vh * 0.62 && !("in" in el.dataset)) el.dataset.in = "";
     });
     return visible ? pos : null;
   };
@@ -463,7 +463,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     }
 
     let A = i.look, B = j.look, t = shown - k0, lvA = i.level, lvB = j.level, chaos = 0.5;
-    const age = (now - near.since) / 750;
+    const age = (now - near.since) / 1400;
     const swap = carry ? (now - carry.at) / 1300 : 1;
     if (carry && swap < 1 && !quiet) {
       A = carry.look;

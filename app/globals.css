@@ -141,6 +141,10 @@
   pointer-events: none;
 }
 
+/* Scrolling up past the top must not drag the page down or reload it. */
+html {
+  overscroll-behavior-y: none;
+}
 .dock {
   display: flex;
   pointer-events: auto;
@@ -197,7 +201,8 @@
 .hero .scene-text {
   display: grid;
   width: 100%;
-  grid-template-rows: auto 1fr auto;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  justify-content: stretch;
   gap: 0.75rem;
   padding: 5rem 1.25rem 1rem;
   background: linear-gradient(rgb(10 6 18 / 0.7) 7rem, transparent 15rem);
@@ -446,7 +451,7 @@ html[data-dragging] * {
   top: 50%;
   left: 50%;
   transform-style: preserve-3d;
-  transform: translateZ(calc(var(--r) * 0.62));
+  transform: translateZ(calc(var(--r) * 0.62)) rotateY(calc(360deg / var(--n)));
   will-change: transform;
 }
 .drum li {
@@ -484,6 +489,35 @@ html[data-dragging] * {
   border-radius: 99px;
   background: rgb(10 6 18 / 0.85);
   font-weight: 600;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .wall {
+    --w: clamp(260px, 72vw, 420px);
+    height: auto;
+    margin-block: 2rem;
+    overflow: auto hidden;
+    perspective: none;
+    touch-action: auto;
+    scrollbar-width: none;
+    cursor: auto;
+  }
+  .drum {
+    position: static;
+    display: grid;
+    grid: repeat(2, auto) / auto-flow max-content;
+    gap: 0.75rem;
+    width: max-content;
+    padding-inline: 1.25rem;
+    transform: none;
+    transform-style: flat;
+    will-change: auto;
+  }
+  .drum li {
+    position: relative;
+    margin: 0;
+    transform: none;
+  }
 }
 
 /* What the doodle model mixes up. */

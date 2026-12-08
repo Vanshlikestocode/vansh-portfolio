@@ -23,15 +23,6 @@ export interface LeadScene extends Scene {
 /** The lead projects. Every figure is taken from data/projects.ts. */
 export const leadScenes: LeadScene[] = [
   {
-    slug: "queueless",
-    shape: "burger",
-    field: "#ff8a00",
-    bead: "#ff7a3c",
-    spark: "#fff4d6",
-    line: "Order food at my college canteen from class, then pick it up when it's ready.",
-    note: "I built it with a classmate. It has the full menu of 284 dishes, live order tracking and screens for the kitchen and counter.",
-  },
-  {
     slug: "coverproof",
     shape: "letter",
     field: "#00b894",
@@ -39,6 +30,15 @@ export const leadScenes: LeadScene[] = [
     spark: "#ff3b5c",
     line: "When Medicare turns down a claim, this writes the appeal. Any sentence it can't back up gets crossed out.",
     note: "It searches 1,195 Medicare policies. One that applies is in its top ten results 72% of the time.",
+  },
+  {
+    slug: "queueless",
+    shape: "burger",
+    field: "#ff8a00",
+    bead: "#ff7a3c",
+    spark: "#fff4d6",
+    line: "Order food at my college canteen from class, then pick it up when it's ready.",
+    note: "I built it with a classmate. It has the full menu of 284 dishes, live order tracking and screens for the kitchen and counter.",
   },
   {
     slug: "tracewise",
@@ -59,15 +59,6 @@ export const leadScenes: LeadScene[] = [
     note: "I tested it on 83 past races. It gave Verstappen an 11% chance at Abu Dhabi 2026, and Verstappen won.",
   },
   {
-    slug: "aurora-odds",
-    shape: "globe",
-    field: "#2f4dff",
-    bead: "#7f9bff",
-    spark: "#4dffa6",
-    line: "Shows your chances of seeing the northern lights tonight, hour by hour.",
-    note: "I tested it on 104,262 past hours. It's good for the next hour, and poor four to seven hours out.",
-  },
-  {
     slug: "sign-it-back",
     shape: "vsign",
     field: "#ff2f7d",
@@ -75,6 +66,15 @@ export const leadScenes: LeadScene[] = [
     spark: "#ffffff",
     line: "Learn Indian Sign Language with your webcam. It watches your hands and tells you what to fix.",
     note: "It knows 262 words. On recordings it hadn't seen before, it named the right sign 47% of the time.",
+  },
+  {
+    slug: "aurora-odds",
+    shape: "globe",
+    field: "#2f4dff",
+    bead: "#7f9bff",
+    spark: "#4dffa6",
+    line: "Shows your chances of seeing the northern lights tonight, hour by hour.",
+    note: "I tested it on 104,262 past hours. It's good for the next hour, and poor four to seven hours out.",
   },
 ];
 

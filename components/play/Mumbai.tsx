@@ -41,12 +41,20 @@ export function Mumbai({ children }: { children: ReactNode }) {
     const clouds = Array.from({ length: 7 }, () => ({ x: rnd(), y: 0.24 + rnd() * 0.26, w: 0.14 + rnd() * 0.2, v: 0.000002 + rnd() * 0.000003 }));
     let W = 0, H = 0, d = 1, raf = 0, last = 0, eye = 0, look = 0;
 
+    // The near skyline has thousands of windows, so it is only drawn again when the light changes.
+    const city = document.createElement("canvas");
+    const cg = city.getContext("2d")!;
+    let drawn = "";
+
     const size = () => {
-      d = Math.min(window.devicePixelRatio || 1, 2);
+      d = Math.min(window.devicePixelRatio || 1, 1.5);
       W = canvas.clientWidth;
       H = canvas.clientHeight;
       canvas.width = Math.round(W * d);
       canvas.height = Math.round(H * d);
+      city.width = Math.round((W + 40) * d);
+      city.height = canvas.height;
+      drawn = "";
     };
 
     const draw = (now: number) => {
@@ -104,7 +112,7 @@ export function Mumbai({ children }: { children: ReactNode }) {
         }
       }
 
-      const skyline = (fill: string, scale: number, shift: number, lit: boolean) => {
+      const skyline = (g: CanvasRenderingContext2D, fill: string, scale: number, shift: number, lit: boolean) => {
         for (const t of towers) {
           const x = Math.round((((t.x + (lit ? 0 : 0.31)) % 1) * 1.06 - 0.03) * W + shift);
           const w = Math.max(16, t.w * W * scale);
@@ -128,8 +136,15 @@ export function Mumbai({ children }: { children: ReactNode }) {
       // Low ground, so there is never sky between the far towers and the water.
       g.fillStyle = css(mix(low, [20, 16, 44], 0.5));
       g.fillRect(0, sea - H * 0.035, W, H * 0.036);
-      skyline(css(mix(low, [20, 16, 44], 0.5)), 0.85, -eye * 8, false);
-      skyline(css(mix(mid, [14, 11, 32], 0.8)), 1, -eye * 18, true);
+      skyline(g, css(mix(low, [20, 16, 44], 0.5)), 0.85, -eye * 8, false);
+      const light = p.toFixed(2);
+      if (drawn !== light) {
+        drawn = light;
+        cg.setTransform(d, 0, 0, d, 0, 0);
+        cg.clearRect(0, 0, W + 40, H);
+        skyline(cg, css(mix(mid, [14, 11, 32], 0.8)), 1, 20, true);
+      }
+      g.drawImage(city, -20 - eye * 18, 0, city.width / d, city.height / d);
 
       // The water mirrors what stands above it.
       const deep = H - sea;

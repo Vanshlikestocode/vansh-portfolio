@@ -85,7 +85,7 @@ export interface Project {
 
 const done = (...labels: string[]): Feature[] => labels.map((label) => ({ label, state: "done" }));
 
-export const projects: Project[] = [
+const entries: Project[] = [
   {
     slug: "queueless",
     name: "QueueLess",
@@ -1163,6 +1163,18 @@ export const projects: Project[] = [
     preview: "portfolio",
   },
 ];
+
+/** Best first. The site shows them in this order; one missing from here goes last. */
+const ranking = [
+  "coverproof", "queueless", "tracewise", "stintcast", "sign-it-back",
+  "aurora-odds", "whosasking", "orbit", "precedent", "flyway-risk",
+  "figuretwin", "shelfread", "craft", "air-control", "hazardclock",
+  "proofspoon", "heatprint", "tallyfete", "demandfit", "carbonslip",
+  "finguard", "algoguard", "ai-sre-agent", "smg", "ai-resume-analyzer",
+  "customer-churn-prediction", "sales-data-dashboard", "student-performance-analysis", "portfolio-v1",
+];
+const rankOf = (p: Project) => (ranking.includes(p.slug) ? ranking.indexOf(p.slug) : ranking.length);
+export const projects = entries.sort((a, b) => rankOf(a) - rankOf(b));
 
 export const flagshipProjects = projects.filter((p) => p.flagship);
 

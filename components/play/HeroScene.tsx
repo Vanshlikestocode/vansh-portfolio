@@ -104,7 +104,7 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
         if (s.length === 1) lines.lineTo(s[0][0] + 0.01, s[0][1]);
       }
       // A soft edge from a few see-through lines: a real blur is slow to draw while the pen moves.
-      for (const [wider, ink] of [[22, "rgb(255 224 138 / 0.06)"], [14, "rgb(255 224 138 / 0.1)"], [7, "rgb(255 224 138 / 0.18)"], [0, "#fff"]] as const) {
+      for (const [wider, ink] of [[20, "rgb(255 224 138 / 0.03)"], [16, "rgb(255 224 138 / 0.04)"], [12, "rgb(255 224 138 / 0.05)"], [8, "rgb(255 224 138 / 0.08)"], [5, "rgb(255 224 138 / 0.12)"], [0, "#fff"]] as const) {
         g.lineWidth = thick + wider;
         g.strokeStyle = ink;
         g.stroke(lines);
@@ -210,7 +210,7 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
       const total = lines.reduce((a, s) => a + s.length, 0);
       const began = performance.now();
       const step = () => {
-        const upTo = still ? total : Math.min(total, Math.ceil(((performance.now() - began) / 1500) * total));
+        const upTo = still ? total : Math.min(total, Math.ceil(((performance.now() - began) / 2600) * total));
         let left = upTo;
         strokes = [];
         for (const s of lines) {
@@ -248,7 +248,7 @@ export function HeroScene({ doodles }: { doodles: Doodle[] }) {
       }
       draw(tour[turn++ % tour.length], () => {
         decide();
-        if (!still) auto = window.setTimeout(next, 6500);
+        if (!still) auto = window.setTimeout(next, 12000);
       });
     };
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.5 });
