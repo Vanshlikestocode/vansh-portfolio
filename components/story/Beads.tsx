@@ -9,13 +9,13 @@ const VERT = `#version 300 es
 in vec4 a; in vec4 b; in float s;
 uniform float T, time, aspect, scale, size, burst, shadow, force;
 uniform vec2 off, ptr, hit, rot, level;
-uniform float cars[6], chaos, wave;
+uniform float cars[6], chaos;
 out float vz; out float vw; out float vf; out float vs; out float vy;
 float spk(float w, float lv){
   if(w>5.5) return 1.;
   if(w>3.5) return step((w-4.)*100.+.01, lv);
   if(w>1.5){ float m=0.; for(int i=0;i<6;i++){ float d=abs(fract(w-2.-cars[i]+.5)-.5); m=max(m, 1.-smoothstep(.009,.013,d)); } return m; }
-  return step(.5,w);
+  return clamp(w,0.,1.);
 }
 vec3 place(vec4 v, float lv){
   if(v.w<5.5) return v.xyz;
@@ -33,8 +33,6 @@ void main(){
   float cy=cos(rot.x), sy=sin(rot.x), cx=cos(rot.y), sx=sin(rot.y);
   p.xz = mat2(cy,-sy,sy,cy)*p.xz;
   p.yz = mat2(cx,sx,-sx,cx)*p.yz;
-  // A ripple runs along the name.
-  p.z += wave*.07*sin(p.x*5.-time*1.6); p.y += wave*.012*sin(p.x*4.-time*1.2);
   p *= scale;
   float per = 3.6/(3.6-p.z);
   vec2 q = p.xy*per + off; 
@@ -108,43 +106,6 @@ void main(){
   o = vec4(col,1.);
 }`;
 
-/** The name in liquid chrome, blown up from how far each pixel is inside a letter. `k` is how much of it has formed. */
-const NAME_FRAG = `#version 300 es
-precision highp float;
-uniform highp sampler2D tex; uniform vec4 box; uniform vec2 res, texel, ptr; uniform vec3 field; uniform float time, k;
-out vec4 o;
-float D(vec2 u){ return texture(tex,u).r; }
-float tall(vec2 u){ return sqrt(texture(tex,u).g+6.); }
-float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
-void main(){
-  vec2 p = (gl_FragCoord.xy*2.-res)/res.y, q = p, d = p-ptr;
-  float l = length(d)+1e-4;
-  q += d/l*sin(l*15.-time*5.)*exp(-l*4.5)*.014;
-  q += .006*vec2(sin(p.y*4.+time*.9), sin(p.x*3.2+time*1.2));
-  vec2 u = (q-box.xy)/box.zw*.5+.5; u.y = 1.-u.y;
-  if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) discard;
-  float s = D(u), w = fwidth(s);
-  float a = smoothstep(-w*.7,w*.7,s);
-  float n = noise(p*9.)*.7+noise(p*31.)*.3;
-  float form = smoothstep(n-.12,n+.12,k*1.24-.12);
-  vec2 e = texel*3.;
-  vec2 g = vec2(tall(u+vec2(e.x,0.))-tall(u-vec2(e.x,0.)), tall(u+vec2(0.,e.y))-tall(u-vec2(0.,e.y)))/6.;
-  vec3 N = normalize(vec3(-g.x, g.y, .9));
-  vec3 r = reflect(vec3(0.,0.,-1.), N);
-  // A studio: dark floor, bright ceiling, two softboxes, all slowly drifting.
-  float y = r.y + .18*sin(r.x*2.4+time*.35) + .22*sin(p.x*1.3-time*.25) + .1*l*step(l,2.);
-  float x = r.x + .3*sin(time*.2+p.y*2.);
-  vec3 film = .5+.5*cos(6.2832*(y*.55+x*.3+p.x*.22-time*.04+vec3(0.,.33,.67)));
-  vec3 col = mix(field*.4+vec3(.06,.03,.14), vec3(.9,.87,1.), smoothstep(-.75,.6,y));
-  col = mix(col, col*.5+film*.7, .34);
-  col *= 1.-.55*smoothstep(.2,0.,abs(y+.28));
-  col += vec3(1.)*smoothstep(.16,.02,abs(y-.52))*.75 + vec3(1.,.9,1.)*smoothstep(.2,0.,abs(x-.7))*.25;
-  col += (field+.25)*pow(1.-N.z,3.)*.6;
-  float halo = exp(min(s,0.)*.055)*(1.-a)*.4;
-  o = vec4((col*a + field*halo)*form, a*form);
-}`;
-
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mix3 = (a: number[], b: number[], t: number) => a.map((v, i) => mix(v, b[i], t));
@@ -165,8 +126,7 @@ export function Beads() {
   useEffect(() => {
     let dead = false;
     // Geometry loads after first paint; the text is readable without it.
-    // The name is drawn in the site's font, so that has to arrive first.
-    Promise.all([import("./shapes"), document.fonts.ready]).then(([shapes]) => {
+    import("./shapes").then((shapes) => {
       if (dead || !ref.current) return;
       engine.current = start(ref.current, shapes);
       document.documentElement.dataset[engine.current ? "beads" : "nogl"] = "";
@@ -197,6 +157,8 @@ interface SceneState {
   prev: string;
   since: number;
   level: number;
+  /** Where its [data-slot] is, as [x, y, scale]; scenes without one get the usual spot. */
+  slot?: number[];
 }
 
 function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null {
@@ -221,22 +183,10 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   };
   const prog = build(VERT, FRAG);
   const room = build(BG_VERT, BG_FRAG);
-  const chrome = build(BG_VERT, NAME_FRAG);
-  if (!prog || !room || !chrome) return null;
+  if (!prog || !room) return null;
   const at = (p: WebGLProgram, names: string[]) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(p, k)]));
-  const U = at(prog, ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "wave", "dim"]);
+  const U = at(prog, ["T", "time", "aspect", "scale", "size", "burst", "shadow", "force", "off", "ptr", "hit", "rot", "field", "bead", "spark", "level", "chaos", "dim"]);
   const R = at(room, ["field", "res", "off", "ptr", "time", "dim", "wide"]);
-  const C = at(chrome, ["tex", "box", "res", "texel", "ptr", "field", "time", "k"]);
-  const names: Record<string, { tex: WebGLTexture; w: number; h: number; W: number; H: number }> = {};
-  const nameTex = (stacked: boolean) => (names[String(stacked)] ??= (() => {
-    const { data, ...size } = shapes.nameField(stacked);
-    const tex = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, size.w, size.h, 0, gl.RG, gl.FLOAT, data);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    return { tex, ...size };
-  })());
   const empty = gl.createVertexArray();
   const CARS = gl.getUniformLocation(prog, "cars");
   const N = window.innerWidth < 768 ? 10000 : 24000;
@@ -247,9 +197,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     return buf;
   };
   const bufs = new Map<string, WebGLBuffer | null>();
-  const bufOf = (look: string) => {
-    // The name is one line on wide screens and two on phones.
-    const shape = look === "name" && !wide() ? "name:2" : look;
+  const bufOf = (shape: string) => {
     if (!bufs.has(shape)) bufs.set(shape, vbo(shapes.makeShape(shape, N)));
     return bufs.get(shape)!;
   };
@@ -261,6 +209,29 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, every * size * 4, 0);
   };
   bind("s", seeds, 1);
+
+  // The doodle model's beads light up with its neurons, the early layers first.
+  const cells = shapes.netLayers.reduce((a, b) => a + b, 0);
+  const pace = shapes.netLayers.flatMap((count, l) => new Array<number>(count).fill([70, 110, 160, 220, 270, 320][l]));
+  const want = new Float32Array(cells);
+  const lit = new Float32Array(cells);
+  const wires = cells - 12 - 384;
+  let net: Float32Array | null = null;
+  const fire = (ms: number) => {
+    net ??= shapes.makeShape("net", N);
+    for (let k = 0; k < cells; k++) lit[k] += (want[k] - lit[k]) * (1 - Math.exp(-ms / pace[k]));
+    for (let b = 0; b < N; b++) {
+      const k = shapes.neuronOf(b, N);
+      // Wires fade right back unless something is going down them.
+      net[b * 4 + 3] = k >= wires && k < wires + 384 && lit[k] < 0.12 ? -1 : lit[k];
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufOf("net"));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, net);
+  };
+  window.addEventListener("beads:net", (e) => {
+    want.set((e as CustomEvent<Float32Array>).detail);
+    wake();
+  }, on);
 
   const lookOf = (el: HTMLElement): Look => ({
     shape: el.dataset.shape!,
@@ -324,7 +295,9 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     if (e.pointerType === "mouse" && wide()) document.documentElement.dataset.dragging = "";
   }, on);
   window.addEventListener("pointermove", (e) => {
-    target = toScene(e);
+    // The beads leave a pen alone.
+    target = (e.target as Element).closest?.("[data-nodrag]") ? [9, 9] : toScene(e);
+    if (target[0] > 8) ptr = target;
     if (ptr[0] > 8) ptr = target;
     if (drag) {
       velX = (e.clientX - drag.x) * 0.006;
@@ -366,11 +339,15 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
   let textTop = Math.max(window.innerHeight - 475, 235);
   const band = () => [70, textTop];
 
-  const isName = (l: Look) => Number(l.shape === "name");
-  /** Where a look sits: [x, y, scale, bead size]. The name spans a wide screen; everything else sits to the right. */
-  const place = (l: Look) => {
-    if (isName(l)) return wide() ? [0, 0.2, (W / H) * 0.91, 0.42] : [0, centre()[1], (W / H) * 0.88, 0.6];
-    return [...centre(), wide() ? Math.min(1, (W / H) * 0.6) : Math.min((W / H) * 0.92, ((band()[1] - band()[0]) / H) * 0.98), 1];
+  /** Where a scene's beads sit: [x, y, scale]. */
+  const place = (s: SceneState) => s.slot ?? [...centre(), wide() ? Math.min(1, (W / H) * 0.6) : Math.min((W / H) * 0.92, ((band()[1] - band()[0]) / H) * 0.98)];
+  const findSlot = (s: SceneState) => {
+    const el = s.el.querySelector("[data-slot]");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // Measured against the text, which stays put while the scene is in view.
+    const top = r.top - el.closest(".scene-text")!.getBoundingClientRect().top;
+    s.slot = [((r.left + r.width / 2) / H) * 2 - W / H, 1 - ((top + r.height / 2) / H) * 2, (Math.min(r.width, r.height) / H) * (wide() ? 1.4 : 1.12)];
   };
 
   let shown = -1;
@@ -435,6 +412,7 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
         s.since = now;
       }
       s.look = look;
+      findSlot(s);
       const lv = Number(s.el.dataset.level ?? 0);
       s.level = quiet ? lv : mix(s.level, lv, 1 - Math.exp(-dt / 160));
     }
@@ -476,9 +454,9 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
       return [yaw + extra + (l.shape === "globe" && !quiet ? now * 0.00012 : 0), pitch, scale];
     };
     const p = mix3(spin(A, A === i.look ? i.yaw : near.yaw), spin(B, B === j.look ? j.yaw : near.yaw), t * t * (3 - 2 * t));
-    const words = near.el.querySelector<HTMLElement>(".scene-text > :not(.name)");
-    if (words) textTop = mix(textTop, Math.max(235, words.offsetTop), quiet ? 1 : 1 - Math.exp(-dt / 220));
-    const [cx, cy, fit, bead] = mix3(place(A), place(B), t * t * (3 - 2 * t));
+    const words = near.el.querySelector<HTMLElement>(".scene-text > *");
+    if (words && !near.slot) textTop = mix(textTop, Math.max(235, words.offsetTop), quiet ? 1 : 1 - Math.exp(-dt / 220));
+    const [cx, cy, fit] = mix3(place(A === i.look ? i : near), place(B === j.look ? j : near), t * t * (3 - 2 * t));
     const c = [cx, cy];
     // Colours swap quickly: the halfway mix of two fields is mud.
     const c01 = Math.min(1, Math.max(0, (t - 0.38) / 0.24));
@@ -503,32 +481,8 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     gl.uniform1f(R.dim, dim);
     gl.uniform1f(R.wide, wide() ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    // The name is chrome while it rests and beads while it moves.
-    const step = (a: number, b: number, v: number) => { const q = Math.min(1, Math.max(0, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
-    const solid = isName(A) && isName(B) ? 1 : isName(A) ? 1 - step(0.02, 0.22, t) : isName(B) ? step(0.8, 1, t) : 0;
-    if (solid > 0) {
-      const name = nameTex(!wide());
-      const [nx, ny, half] = place(near.look.shape === "name" ? near.look : isName(A) ? A : B);
-      gl.useProgram(chrome);
-      gl.bindVertexArray(empty);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.bindTexture(gl.TEXTURE_2D, name.tex);
-      gl.uniform1i(C.tex, 0);
-      gl.uniform4f(C.box, nx, ny, (half * name.w) / name.W, (half * name.h) / name.W);
-      gl.uniform2f(C.res, canvas.width, canvas.height);
-      gl.uniform2f(C.texel, 1 / name.w, 1 / name.h);
-      gl.uniform2f(C.ptr, ptr[0], ptr[1]);
-      gl.uniform3fv(C.field, field);
-      gl.uniform1f(C.time, time);
-      gl.uniform1f(C.k, solid);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
     gl.bindVertexArray(null);
-    if (solid > 0.999) {
-      if (!quiet) wake();
-      return;
-    }
+    if (A.shape === "net" || B.shape === "net") fire(quiet ? 1e4 : dt);
     gl.useProgram(prog);
     gl.uniform1f(U.dim, dim);
     bind("a", bufOf(A.shape), 4);
@@ -537,11 +491,10 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     gl.uniform1f(U.time, time);
     gl.uniform1f(U.aspect, W / H);
     gl.uniform1f(U.scale, p[2] * fit);
-    gl.uniform1f(U.size, 0.034 * bead * (1 - solid * 0.9) * Math.sqrt(11500 / N) * p[2] * fit * (H / 2) * dpr);
+    gl.uniform1f(U.size, 0.034 * Math.sqrt(11500 / N) * p[2] * fit * (H / 2) * dpr);
     gl.uniform1f(U.burst, x < 14 ? 1.3 * x * Math.exp(1 - x) : 0);
     gl.uniform1f(U.force, quiet ? 0 : 1);
     gl.uniform1f(U.chaos, chaos);
-    gl.uniform1f(U.wave, quiet ? 0 : mix(isName(A), isName(B), t));
     gl.uniform1fv(CARS, carPos);
     gl.uniform2f(U.level, lvA, lvB);
     gl.uniform2f(U.off, c[0], c[1]);
@@ -593,8 +546,6 @@ function start(canvas: HTMLCanvasElement, shapes: typeof Shapes): Engine | null 
     for (const b of [...bufs.values(), seeds]) gl.deleteBuffer(b);
     gl.deleteProgram(prog);
     gl.deleteProgram(room);
-    gl.deleteProgram(chrome);
-    for (const n of Object.values(names)) gl.deleteTexture(n.tex);
   };
   return { rescan, stop };
 }

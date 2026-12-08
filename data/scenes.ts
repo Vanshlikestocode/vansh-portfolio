@@ -10,8 +10,8 @@ export interface Scene {
 }
 
 /** Colours per scene: `field` is the light in the room, `bead` and `spark` what it falls on. */
-export const heroScene: Scene = { shape: "name", field: "#7a3cff", bead: "#e6dcff", spark: "#ffffff" };
-export const endScene: Scene = heroScene;
+export const heroScene: Scene = { shape: "net", field: "#7a3cff", bead: "#4a3c86", spark: "#fff0b8" };
+export const endScene: Scene = { shape: "plane", field: "#ff5f7e", bead: "#ffe3ea", spark: "#ffc27a" };
 
 export interface LeadScene extends Scene {
   slug: string;

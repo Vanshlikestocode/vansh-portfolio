@@ -1,0 +1,144 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+export interface WallItem {
+  slug: string;
+  name: string;
+  accent: string;
+  image: string;
+  clip: boolean;
+}
+
+/** Every project on the inside of a slowly turning drum. Drag to spin it; the ones in front play. */
+export function Wall({ items }: { items: WallItem[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const nudge = useRef<(by: number) => void>(null);
+  const rows = 2;
+  const cols = Math.ceil(items.length / rows);
+  const step = 360 / cols;
+  /** Column and row of tile i; the second row sits half a tile across. */
+  const spot = (i: number) => ({ col: (i % cols) + Math.floor(i / cols) / 2, row: Math.floor(i / cols) });
+
+  useEffect(() => {
+    const el = box.current!;
+    const drum = el.querySelector<HTMLElement>(".drum")!;
+    const tiles = [...drum.children] as HTMLElement[];
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ac = new AbortController();
+    const on = { signal: ac.signal };
+    let angle = 0, speed = 0, way = 1, goal: number | null = null;
+    let tilt = 0, aim = 0;
+    let drag: { x: number; far: number } | null = null;
+    let moved = false;
+    let raf = 0;
+    let last = 0;
+
+    // Chrome drops the whole page to 30 frames a second while a 30 fps <video> is on show, so they are copied to canvases.
+    const films = new Map<HTMLCanvasElement, HTMLVideoElement>();
+    const rest = () => films.forEach((f) => f.pause());
+
+    const turn = (now: number) => {
+      const dt = Math.min(50, now - last || 16);
+      last = now;
+      if (goal !== null) {
+        angle += (goal - angle) * (still ? 1 : 1 - Math.exp(-dt / 180));
+        if (Math.abs(goal - angle) < 0.05) goal = null;
+      } else if (!drag) {
+        const cruise = still || el.contains(document.activeElement) ? 0 : 0.0032 * way;
+        speed += (cruise - speed) * (1 - Math.exp(-dt / 500));
+        angle += speed * dt;
+      }
+      tilt += (aim - tilt) * (1 - Math.exp(-dt / 160));
+      drum.style.setProperty("--turn", `${angle}deg`);
+      drum.style.setProperty("--tilt", `${tilt}deg`);
+      tiles.forEach((tile, i) => {
+        const a = (((angle - Number(tile.dataset.at) + 180) % 360) + 360) % 360 - 180;
+        tiles[i].style.visibility = Math.abs(a) < 75 ? "" : "hidden";
+        const screen = tile.querySelector("canvas");
+        if (!screen || still) return;
+        if (Math.abs(a) >= 34) return films.get(screen)?.pause();
+        let film = films.get(screen);
+        if (!film) {
+          film = Object.assign(document.createElement("video"), { src: `/clips/${screen.dataset.clip}.mp4`, muted: true, loop: true, playsInline: true });
+          films.set(screen, film);
+        }
+        if (film.paused) film.play().catch(() => {});
+        if (film.readyState > 1) screen.getContext("2d")!.drawImage(film, 0, 0, screen.width, screen.height);
+      });
+      raf = requestAnimationFrame(turn);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (e.isIntersecting) raf = requestAnimationFrame(turn);
+      else rest();
+    });
+    io.observe(el);
+
+    nudge.current = (by) => { goal = (goal ?? angle) + by; };
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      drag = { x: e.clientX, far: 0 };
+      moved = false;
+      speed = 0;
+      goal = null;
+    }, on);
+    window.addEventListener("pointermove", (e) => {
+      aim = still ? 0 : (0.5 - e.clientY / window.innerHeight) * 5;
+      if (!drag) return;
+      const by = (e.clientX - drag.x) * 0.07;
+      drag = { x: e.clientX, far: drag.far + Math.abs(by) };
+      if (drag.far > 0.5) moved = true;
+      angle -= by;
+      speed = -by / 16;
+      if (by) way = -Math.sign(by);
+    }, on);
+    const release = () => { drag = null; };
+    window.addEventListener("pointerup", release, on);
+    window.addEventListener("pointercancel", release, on);
+    el.addEventListener("dragstart", (e) => e.preventDefault(), on);
+    el.addEventListener("click", (e) => { if (moved) e.preventDefault(); }, { ...on, capture: true });
+    el.addEventListener("focusin", (e) => {
+      const tile = (e.target as HTMLElement).closest<HTMLElement>("[data-at]");
+      if (!tile || !(e.target as HTMLElement).matches(":focus-visible")) return;
+      const at = Number(tile.dataset.at);
+      goal = at + Math.round((angle - at) / 360) * 360;
+      el.scrollLeft = el.scrollTop = 0;
+    }, on);
+    return () => {
+      ac.abort();
+      rest();
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [items]);
+
+  return (
+    <div>
+      <div ref={box} className="wall" style={{ "--n": cols } as React.CSSProperties}>
+        <ul className="drum">
+          {items.map((p, i) => {
+            const { col, row } = spot(i);
+            // Kept between -180 and 180, with the first project in the middle.
+            const at = col * step > 180 ? col * step - 360 : col * step;
+            return (
+              <li key={p.slug} data-at={at} style={{ "--at": `${at}deg`, "--row": row } as React.CSSProperties}>
+                <Link href={`/work/${p.slug}`} draggable={false} style={{ backgroundColor: p.accent }}>
+                  <Image src={p.image} alt="" width={640} height={355} sizes="460px" draggable={false} />
+                  {p.clip && <canvas data-clip={p.slug} width={640} height={355} aria-hidden="true" />}
+                  <span>{p.name}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="mt-2 flex gap-2 px-5 sm:px-10 lg:px-16">
+        <button type="button" className="btn btn-line" onClick={() => nudge.current?.(-step)}>Back</button>
+        <button type="button" className="btn btn-line" onClick={() => nudge.current?.(step)}>Next</button>
+      </div>
+    </div>
+  );
+}

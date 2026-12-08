@@ -188,27 +188,130 @@
     padding: 6rem 0 4rem 4rem;
   }
 }
-/* The name in beads covers the top; its words sit along the bottom. The plain name shows until the beads do. */
-.name {
-  position: absolute;
-  inset: 22% 1.25rem auto;
-  font-size: 13vw;
-  text-align: center;
-  transition: opacity 0.4s !important;
+/* The opening: words, a pad to draw on, the model thinking, and its answers. */
+.hero .scene-text {
+  display: grid;
+  width: 100%;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.75rem;
+  padding: 5rem 1.25rem 1rem;
+  background: linear-gradient(rgb(10 6 18 / 0.7) 7rem, transparent 15rem);
 }
-html[data-beads] .scene-name .name {
-  opacity: 0 !important;
+.stage {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: minmax(6rem, 1fr) auto minmax(9rem, 12.5rem) auto;
+  gap: 0.5rem;
+}
+.slot {
+  order: -1;
+  position: relative;
+}
+.pad {
+  position: relative;
+  border-radius: 1.5rem;
+  background: rgb(10 6 18 / 0.55);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.4);
+}
+.pad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.pad-ask {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pad-under {
+  display: flex;
+  min-height: 2.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.chip[data-on] {
+  background: var(--color-light);
+  color: var(--color-night);
+}
+.answers {
+  display: none;
+}
+.hero-note {
+  font-size: 0.9375rem;
+  line-height: 1.35;
 }
 @media (min-width: 1024px) {
-  .scene-name .scene-text {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 4rem;
-    align-content: end;
-    align-items: start;
-    width: 100%;
-    padding: 6rem 4rem 5rem;
+  .hero .scene-text {
+    grid-template: 1fr auto / 30% 1fr;
+    gap: 1rem 2.5vw;
+    background: none;
+    padding: 5.5rem 4rem 2.5rem;
   }
+  .hero-words {
+    align-self: center;
+  }
+  .stage {
+    grid-template: 1fr auto auto auto 1fr / min(20vw, 46svh) 1fr 8rem;
+    gap: 0.75rem 1rem;
+  }
+  .pad-ask {
+    grid-area: 2 / 1;
+  }
+  .pad {
+    grid-area: 3 / 1;
+    aspect-ratio: 1;
+  }
+  .pad-under {
+    grid-area: 4 / 1;
+    min-height: 6.5rem;
+    flex-direction: column;
+    align-items: start;
+    justify-content: start;
+  }
+  .slot {
+    order: 0;
+    grid-area: 1 / 2 / -1 / 3;
+  }
+  .hero[data-found] .slot {
+    grid-column-end: -1;
+  }
+  .answers {
+    display: grid;
+    grid-area: 1 / 3 / -1 / 4;
+    align-content: center;
+    transition: opacity 0.4s;
+  }
+  .hero[data-found] .answers {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .hero-note {
+    grid-column: 1 / -1;
+  }
+}
+.answers button {
+  display: block;
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.15rem 0.6rem 0;
+  border-radius: 0.5rem;
+  text-align: left;
+  font-weight: 550;
+  background: linear-gradient(rgb(255 224 138 / 0.4) 0 0) left / calc(var(--p) * 100%) 100% no-repeat;
+}
+.answers button:hover {
+  background-color: rgb(255 255 255 / 0.14);
+}
+.answers button[data-best] {
+  color: #ffe08a;
+  font-weight: 750;
 }
 html[data-nogl] [data-scene] {
   background: color-mix(in oklab, var(--field) 28%, var(--color-night));
@@ -318,40 +421,141 @@ html[data-dragging] * {
     padding: 3rem;
   }
 }
-.reel {
+/* The wall: tiles on the inside of a drum, seen from near its middle. */
+.wall {
+  --w: clamp(310px, 31vw, 480px);
+  --h: calc(var(--w) * 0.555);
+  --r: calc(var(--w) * 1.06 / 2 / tan(180deg / var(--n)));
   position: relative;
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  padding: 2.5rem max(0px, calc(50% - min(40vw, 360px)));
+  height: calc(var(--h) * 2.75);
+  margin-block: 1rem;
+  overflow: clip;
+  perspective: calc(var(--w) * 3.2);
+  touch-action: pan-y;
   cursor: grab;
-}
-.reel[data-dragging] {
-  scroll-snap-type: none;
-  cursor: grabbing;
-}
-.reel li {
-  flex: 0 0 min(80vw, 720px);
-  scroll-snap-align: center;
-}
-.reel-tile {
-  position: relative;
-  display: block;
-  aspect-ratio: 960 / 532;
-  overflow: hidden;
-  border-radius: 1.25rem;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 1.5rem 4rem rgb(0 0 0 / 0.5);
-  will-change: transform;
   user-select: none;
 }
-.reel-tile > * {
+.wall:active {
+  cursor: grabbing;
+}
+.drum {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--r) * 0.62)) rotateX(var(--tilt, 0deg)) rotateY(var(--turn, 0deg));
+}
+.drum li {
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) * -0.5) 0 0 calc(var(--w) * -0.5);
+  transform: rotateY(calc(var(--at) * -1)) translateY(calc((var(--row) - 0.5) * var(--h) * 1.07)) translateZ(calc(var(--r) * -1));
+}
+.drum a {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  transition: transform 0.35s var(--ease-expo);
+}
+.drum a:hover,
+.drum a:focus-visible {
+  transform: scale(1.04);
+}
+.drum img,
+.drum canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: left top;
+}
+.drum span {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  padding: 0.2rem 0.75rem 0.1rem;
+  border-radius: 99px;
+  background: rgb(10 6 18 / 0.85);
+  font-weight: 600;
+}
+
+/* What the doodle model mixes up. */
+.mixups {
+  display: grid;
+  grid-template-columns: max-content repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+  font-size: clamp(0.75rem, 1.1vw, 1rem);
+  line-height: 1;
+}
+.mixups-name {
+  padding-right: 0.6rem;
+}
+.mixups i {
+  aspect-ratio: 1;
+  border-radius: 18%;
+  background: color-mix(in oklab, #ffc94a calc(var(--v) * 100%), rgb(255 255 255 / 0.09));
+  transition: transform 0.5s var(--ease-expo);
+}
+.mixups i[data-right] {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+.mixups i[data-on] {
+  outline: 3px solid var(--color-light);
+}
+.mixups b {
+  justify-self: center;
+  align-self: start;
+  padding-top: 0.5rem;
+  font-weight: 400;
+  writing-mode: vertical-rl;
+}
+.mixups [data-on]:not(i) {
+  color: #ffd970;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-beads] .mistakes:not([data-in]) .mixups i {
+    transform: scale(0);
+  }
+  .mistakes .mixups i {
+    transition-delay: calc(var(--i) * 25ms);
+  }
+}
+
+/* Mumbai holds still while the sun sets. */
+.mumbai {
+  position: relative;
+  height: 230svh;
+}
+.mumbai-view {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 40rem;
+  overflow: hidden;
+  background: #2a1c58;
+}
+.mumbai canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mumbai-words {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 6rem 1.25rem 9rem;
+  background: linear-gradient(rgb(14 8 44 / 0.8) 55%, transparent);
+}
+@media (min-width: 640px) {
+  .mumbai-words {
+    padding: 7rem 4rem 10rem;
+  }
 }
 
 .row {
